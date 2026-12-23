@@ -47,9 +47,10 @@ static inline void VCP_SendStr(const char *Str)
     }
 }
 
-static inline void VCP_SendAsync(const uint8_t *Buf, uint32_t Size)
+/* 0 = a transfer was started, non-zero = the IN endpoint is still busy. */
+static inline int VCP_SendAsync(const uint8_t *Buf, uint32_t Size)
 {
-    cdc_acm_data_send_with_dtr_async(Buf, Size);
+    return cdc_acm_data_send_with_dtr_async(Buf, Size);
 }
 
 #endif // _DRIVER_VCP_H

@@ -92,6 +92,10 @@ bool GPS_SerialAcquire(uint32_t baud);
 uint16_t GPS_SerialRead(void *buffer, uint16_t size);
 bool GPS_SerialWrite(const void *buffer, uint16_t size);
 void GPS_SerialRelease(void);
+bool GPS_SerialIsBorrowed(void);
+/* True once the GNSS is OFF/absent and USART1 is free for the resident
+ * K-plug serial port. */
+bool GPS_KplugAllowed(void);
 
 // Status bar marker: none (GNSS off), filled (fix), or outline (no fix).
 enum { GPS_ICON_NONE = 0, GPS_ICON_FIX, GPS_ICON_NO_FIX };

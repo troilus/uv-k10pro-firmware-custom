@@ -245,6 +245,16 @@ void GPS_SerialRelease(void)
     gpsSerialRestoreHw = false;
 }
 
+bool GPS_SerialIsBorrowed(void)
+{
+    return gpsSerialBorrowed;
+}
+
+bool GPS_KplugAllowed(void)
+{
+    return !gGps.enabled && !gpsProbeOnly && !gpsHwRunning && !gpsSerialBorrowed;
+}
+
 static void GPS_ResetData(void)
 {
     const uint8_t en = gGps.enabled, tz = gGps.tz, dst = gGps.dst;
@@ -301,6 +311,8 @@ void GPS_SetEnabled(bool on)
     if ((gGps.enabled != 0) == on)
         return;
     gpsProbeOnly = false;
+    if (on && gpsSerialBorrowed)
+        GPS_SerialRelease();
     gGps.enabled = on;
     GPS_ResetData();
     if (on)

@@ -70,6 +70,14 @@
 #include "driver/py25q16.h"
 #endif
 
+#ifdef ENABLE_K10_KPLUG_SERIAL
+#include "app/gps.h"
+#endif
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+    #include "app/rx_event.h"
+#endif
+
 #if defined(ENABLE_OVERLAY)
     #include "sram-overlay.h"
 #endif
@@ -200,13 +208,16 @@ static const uint8_t Obfuscation[16] =
     0x16, 0x6C, 0x14, 0xE6, 0x2E, 0x91, 0x0D, 0x40, 0x21, 0x35, 0xD5, 0x40, 0x13, 0x03, 0xE9, 0x80
 };
 
+/* Largest incoming command is 4 B header + 10 B argument header + 128 B data
+ * + 2 B CRC = 144 B.  Keeping the union at 160 B instead of 256 B frees 96 B
+ * of RAM for the resident K-plug serial port. */
 typedef union
 {
-    uint8_t Buffer[256];
+    uint8_t Buffer[160];
     struct
     {
         Header_t Header;
-        uint8_t Data[252];
+        uint8_t Data[156];
     };
 } UART_Command_t __attribute__ ((aligned (4)));
 
@@ -221,34 +232,40 @@ typedef union
     static UART_Command_t VCP_Command;
     uint16_t VCP_ReadIndex;   /* also read by overlay apps (app_overlay.c) */
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    /* K-plug shares the command buffer and session timestamp with the VCP
+     * parser: only one host is connected at a time, and the K10 host tools
+     * always handshake before issuing commands. */
+    static uint8_t  Kplug_State;
+    static uint16_t Kplug_Size;
+    static uint16_t Kplug_Index;
+#endif
 
 // static bool     bIsEncrypted = true;
 #define bIsEncrypted true
 
 #ifdef ENABLE_USB
-static void SendReply_VCP(void *pReply, uint16_t Size)
-{
-    static uint8_t VCP_ReplyBuf[MAX_REPLY_SIZE + sizeof(Header_t) + sizeof(Footer_t)]
-        __attribute__((aligned(4)));
+/* One frame buffer shared by every VCP reply, including the RAIL push.  The
+ * body starts after the transport header; a caller must not touch it while
+ * ep_tx_busy_flag is set, or it would overwrite a transfer in flight. */
+static uint8_t VCP_ReplyBuf[MAX_REPLY_SIZE + sizeof(Header_t) + sizeof(Footer_t)]
+    __attribute__((aligned(4)));
 
-    // !!
-    if (Size > MAX_REPLY_SIZE)
+static bool VCP_SendBuilt(uint16_t Size)
+{
+    if (Size > MAX_REPLY_SIZE || ep_tx_busy_flag)
     {
-        return;
+        return false;
     }
 
     uint8_t *pBody   = VCP_ReplyBuf + sizeof(Header_t);
     uint8_t *pFooter = pBody + Size;
 
-    memcpy(pBody, pReply, Size);
-    pReply = pBody;
-
     if (bIsEncrypted)
     {
-        uint8_t     *pBytes = (uint8_t *)pReply;
         unsigned int i;
         for (i = 0; i < Size; i++)
-            pBytes[i] ^= Obfuscation[i % 16];
+            pBody[i] ^= Obfuscation[i % 16];
     }
 
     /* Build the transport header/footer byte by byte. The reply body may have
@@ -258,9 +275,6 @@ static void SendReply_VCP(void *pReply, uint16_t Size)
     VCP_ReplyBuf[1] = 0xCD;
     VCP_ReplyBuf[2] = (uint8_t)(Size & 0xFFu);
     VCP_ReplyBuf[3] = (uint8_t)(Size >> 8);
-
-    // VCP_Send((uint8_t *)&Header, sizeof(Header));
-    // VCP_Send(pReply, Size);
 
     if (bIsEncrypted)
     {
@@ -275,9 +289,19 @@ static void SendReply_VCP(void *pReply, uint16_t Size)
     pFooter[2] = 0xDC;
     pFooter[3] = 0xBA;
 
-    // VCP_Send((uint8_t *)&Footer, sizeof(Footer));
+    return VCP_SendAsync(VCP_ReplyBuf,
+                         sizeof(Header_t) + Size + sizeof(Footer_t)) == 0;
+}
 
-    VCP_SendAsync(VCP_ReplyBuf, sizeof(Header_t) + Size + sizeof(Footer_t));
+static bool SendReply_VCP(void *pReply, uint16_t Size)
+{
+    if (Size > MAX_REPLY_SIZE || ep_tx_busy_flag)
+    {
+        return false;
+    }
+
+    memcpy(VCP_ReplyBuf + sizeof(Header_t), pReply, Size);
+    return VCP_SendBuilt(Size);
 }
 #endif // ENABLE_USB
 
@@ -287,6 +311,43 @@ static void SendReply(uint32_t Port, void *pReply, uint16_t Size)
     if (Port == UART_PORT_VCP)
     {
         SendReply_VCP(pReply, Size);
+        return;
+    }
+#endif
+
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    if (Port == UART_PORT_KPLUG)
+    {
+        Header_t Header;
+        Footer_t Footer;
+
+        if (Size > MAX_REPLY_SIZE)
+            return;
+
+        if (bIsEncrypted)
+        {
+            uint8_t *pBytes = (uint8_t *)pReply;
+            for (unsigned int i = 0; i < Size; i++)
+                pBytes[i] ^= Obfuscation[i % 16];
+        }
+
+        Header.ID = 0xCDAB;
+        Header.Size = Size;
+        GPS_SerialWrite(&Header, sizeof(Header));
+        GPS_SerialWrite(pReply, Size);
+
+        if (bIsEncrypted)
+        {
+            Footer.Padding[0] = Obfuscation[(Size + 0) % 16] ^ 0xFF;
+            Footer.Padding[1] = Obfuscation[(Size + 1) % 16] ^ 0xFF;
+        }
+        else
+        {
+            Footer.Padding[0] = 0xFF;
+            Footer.Padding[1] = 0xFF;
+        }
+        Footer.ID = 0xBADC;
+        GPS_SerialWrite(&Footer, sizeof(Footer));
         return;
     }
 #endif
@@ -369,6 +430,77 @@ void UART_SendAircopy(const uint16_t *data, uint8_t words)
 }
 #endif
 
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+/* Mode byte and RSSI shared by the 0x0740 poll reply and the unsolicited push,
+ * so the two can never disagree. */
+static void RAIL_Status(uint8_t *pMode, int8_t *pRssi)
+{
+    const VFO_Info_t *vfo = &gEeprom.VfoInfo[gEeprom.RX_VFO];
+
+    *pMode = (vfo->Modulation == MODULATION_TDCS) ? 1u
+           : (vfo->Modulation == MODULATION_LBJ)  ? 0u : 2u;
+
+    int16_t rssi = (int16_t)(BK4819_GetRSSI_dBm() + dBmCorrTable[vfo->Band]);
+    if (rssi < -128) rssi = -128;
+    if (rssi >  127) rssi =  127;
+    *pRssi = (int8_t)rssi;
+}
+
+#if defined(ENABLE_USB)
+/* ---- RAIL push: one decoded page per 0x0741, as soon as it is queued ----
+ * The host still polls 0x0740 every 200 ms; that poll renews a 2 s lease
+ * during which this tick pushes one queued record per 10 ms slot.  Without a
+ * lease the poll is the fallback and nothing is sent unsolicited.  The record
+ * is peeked from the ring and only removed after the start succeeds, so a busy
+ * endpoint costs a retry, never a page.  Decoders, squelch and
+ * gSerialConfigCountDown are not touched. */
+#define RAIL_PUSH_LEASE 200u         /* 200 x 10 ms = 2 s */
+
+static uint16_t s_pushLease;
+
+void UART_RailPushTick(void)
+{
+    if (s_pushLease == 0 || dtr_enable == 0 || ep_tx_busy_flag)
+        return;
+
+    if (--s_pushLease == 0)
+        return;
+
+    if (!RX_EVENT_ConsumePush())
+        return;
+
+    /* Body goes straight into the shared reply buffer: no extra RAM copy. */
+    uint8_t *pBody = VCP_ReplyBuf + sizeof(Header_t);
+    const uint8_t len = RX_EVENT_Peek(pBody + 8, RX_EVENT_PUSH_CAP);
+    if (len == 0)
+        return;
+    if (ep_tx_busy_flag)             /* a reply started while we peeked */
+    {
+        RX_EVENT_NotifyPush();
+        return;
+    }
+
+    const uint16_t size = (uint16_t)(4u + len);
+    pBody[0] = 0x41;                 /* 0x0741 */
+    pBody[1] = 0x07;
+    pBody[2] = (uint8_t)(size & 0xFFu);
+    pBody[3] = (uint8_t)(size >> 8);
+    pBody[4] = len;
+    pBody[5] = RX_EVENT_TakeDrops();
+    uint8_t mode;
+    int8_t  rssi;
+    RAIL_Status(&mode, &rssi);
+    pBody[6] = mode;
+    pBody[7] = (uint8_t)rssi;
+
+    if (VCP_SendBuilt(size))
+        RX_EVENT_Skip(len);          /* delivered: the poll must not repeat it */
+    else
+        RX_EVENT_NotifyPush();       /* busy: retry on the next tick */
+}
+#endif // ENABLE_USB
+#endif // LBJ || TDCS
+
 static void SendVersion(uint32_t Port)
 {
     REPLY_0514_t Reply;
@@ -436,6 +568,12 @@ static void CMD_0514(uint32_t Port, const uint8_t *pBuffer)
         VCP_Timestamp = pCmd->Timestamp;
     }
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    else if (Port == UART_PORT_KPLUG)
+    {
+        VCP_Timestamp = pCmd->Timestamp;
+    }
+#endif
 
 #ifdef ENABLE_FMRADIO_EMBEDDED
     gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
@@ -467,6 +605,12 @@ static void CMD_051B(uint32_t Port, const uint8_t *pBuffer)
 #endif
 #if defined(ENABLE_USB)
     else if (Port == UART_PORT_VCP)
+    {
+        Timestamp = VCP_Timestamp;
+    }
+#endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    else if (Port == UART_PORT_KPLUG)
     {
         Timestamp = VCP_Timestamp;
     }
@@ -533,6 +677,12 @@ static void CMD_051D(uint32_t Port, const uint8_t *pBuffer)
 #endif
 #if defined(ENABLE_USB)
     else if (Port == UART_PORT_VCP)
+    {
+        Timestamp = VCP_Timestamp;
+    }
+#endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    else if (Port == UART_PORT_KPLUG)
     {
         Timestamp = VCP_Timestamp;
     }
@@ -704,6 +854,12 @@ static void CMD_052F(uint32_t Port, const uint8_t *pBuffer)
         VCP_Timestamp = pCmd->Timestamp;
     }
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    else if (Port == UART_PORT_KPLUG)
+    {
+        VCP_Timestamp = pCmd->Timestamp;
+    }
+#endif
 
     // Backlight left untouched: a serial session is neutral, so the normal BLTime
     // inactivity countdown keeps running from the last keypress (no forced turn-off).
@@ -750,8 +906,104 @@ static void CMD_0602_WriteBK4819Reg(const uint8_t *pBuffer)
 }
 #endif
 
+#ifdef ENABLE_K10_KPLUG_SERIAL
+/* Parse the borrowed K-plug UART directly into VCP_Command, one byte at a
+ * time, so no extra frame buffer is needed.  Frames are AB CD | size(u16) |
+ * body(size) | crc(u16) | DC BA, XOR-obfuscated from the body onward. */
+static bool Kplug_ReadCommand(void)
+{
+    if (!GPS_SerialIsBorrowed())
+    {
+        Kplug_State = 0;
+        return false;
+    }
+
+    uint8_t chunk[64];
+    for (;;)
+    {
+        uint16_t n = GPS_SerialRead(chunk, sizeof(chunk));
+        if (!n)
+            break;
+
+        for (uint16_t i = 0; i < n; i++)
+        {
+            const uint8_t b = chunk[i];
+            switch (Kplug_State)
+            {
+            case 0:                         /* seek 0xAB */
+                if (b == 0xABu)
+                    Kplug_State = 1;
+                break;
+            case 1:                         /* expect 0xCD */
+                if (b == 0xCDu)
+                    Kplug_State = 2;
+                else if (b != 0xABu)
+                    Kplug_State = 0;
+                break;
+            case 2:                         /* size low */
+                Kplug_Size = b;
+                Kplug_State = 3;
+                break;
+            case 3:                         /* size high */
+                Kplug_Size |= (uint16_t)((uint16_t)b << 8);
+                if (Kplug_Size < sizeof(Header_t) ||
+                    Kplug_Size > sizeof(VCP_Command.Buffer) - 2u)
+                {
+                    Kplug_State = 0;
+                }
+                else
+                {
+                    Kplug_Index = 0;
+                    Kplug_State = 4;
+                }
+                break;
+            case 4:                         /* body + CRC */
+                VCP_Command.Buffer[Kplug_Index++] = b;
+                if (Kplug_Index >= (uint16_t)(Kplug_Size + 2u))
+                    Kplug_State = 5;
+                break;
+            case 5:                         /* footer 0xDC */
+                Kplug_State = (b == 0xDCu) ? 6 : (b == 0xABu ? 1 : 0);
+                break;
+            case 6:                         /* footer 0xBA */
+                if (b != 0xBAu)
+                {
+                    Kplug_State = (b == 0xABu) ? 1 : 0;
+                    break;
+                }
+                Kplug_State = 0;
+
+                if (bIsEncrypted)
+                {
+                    for (unsigned int k = 0; k < (unsigned int)Kplug_Size + 2u; k++)
+                        VCP_Command.Buffer[k] ^= Obfuscation[k % 16u];
+                }
+                const uint16_t crc = (uint16_t)(VCP_Command.Buffer[Kplug_Size] |
+                                                (VCP_Command.Buffer[Kplug_Size + 1u] << 8));
+                if (CRC_Calculate(VCP_Command.Buffer, Kplug_Size) != crc)
+                    break;
+                if (VCP_Command.Header.Size > Kplug_Size - sizeof(Header_t))
+                    break;
+                return true;
+            default:
+                Kplug_State = 0;
+                break;
+            }
+        }
+    }
+
+    return false;
+}
+
+#endif
+
 bool UART_IsCommandAvailable(uint32_t Port)
 {
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    if (Port == UART_PORT_KPLUG)
+        return Kplug_ReadCommand();
+#endif
+
     uint16_t Index;
     uint16_t TailIndex;
     uint16_t Size;
@@ -842,7 +1094,8 @@ bool UART_IsCommandAvailable(uint32_t Port)
     Index = DMA_INDEX(*pReadPointer, 2, ReadBufSize);
     Size  = (ReadBuf[DMA_INDEX(Index, 1, ReadBufSize)] << 8) | ReadBuf[Index];
 
-    if ((Size + 8u) > ReadBufSize)
+    if ((Size + 8u) > ReadBufSize ||
+        (Size + 2u) > sizeof(pUART_Command->Buffer))
     {
         *pReadPointer = DmaLength;
         return false;
@@ -915,6 +1168,10 @@ static uint32_t mb_port_timestamp(uint32_t Port)
     if (Port == UART_PORT_VCP)
         return VCP_Timestamp;
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    if (Port == UART_PORT_KPLUG)
+        return VCP_Timestamp;
+#endif
     (void)Port;
     return 0;
 }
@@ -929,6 +1186,10 @@ static uint32_t ral_port_timestamp(uint32_t Port)
 #endif
 #if defined(ENABLE_USB)
     if (Port == UART_PORT_VCP)
+        return VCP_Timestamp;
+#endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    if (Port == UART_PORT_KPLUG)
         return VCP_Timestamp;
 #endif
     (void)Port;
@@ -949,6 +1210,12 @@ void UART_HandleCommand(uint32_t Port)
 #endif
 #if defined(ENABLE_USB)
     else if (Port == UART_PORT_VCP)
+    {
+        pUART_Command = &VCP_Command;
+    }
+#endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    else if (Port == UART_PORT_KPLUG)
     {
         pUART_Command = &VCP_Command;
     }
@@ -1840,6 +2107,42 @@ void UART_HandleCommand(uint32_t Port)
             break;
         }
 
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+        /* ---- RAIL monitor: hand the web page the pages the popup decoded ----
+         * The host polls, and the poll both drains one record and arms a 2 s
+         * lease during which UART_RailPushTick() pushes each new page as soon
+         * as it is queued (no host polls, no unsolicited frames).  Read-only:
+         * it does not touch the channel, the squelch or the TX interlock. */
+        case 0x0740:
+        {
+            struct __attribute__((packed)) {
+                Header_t Header;
+                uint8_t  Len;      // record bytes below, 0 = nothing new
+                uint8_t  Drops;    // records lost since the previous poll
+                uint8_t  Mode;     // 0 LBJ channel, 1 TDCS channel, 2 other
+                int8_t   Rssi;
+                uint8_t  Data[RX_EVENT_CAP];
+            } Reply;
+
+            Reply.Len   = RX_EVENT_Read(Reply.Data, RX_EVENT_CAP);
+            Reply.Drops = RX_EVENT_TakeDrops();
+            RAIL_Status(&Reply.Mode, &Reply.Rssi);
+
+#if defined(ENABLE_USB)
+            /* The host is listening: allow UART_RailPushTick() to hand the
+             * next pages over without waiting for the next poll.  Deliberately
+             * not gSerialConfigCountDown_500ms - that would lock TX for 6 s. */
+            s_pushLease = RAIL_PUSH_LEASE;
+#endif
+
+            Reply.Header.ID   = 0x0741;
+            Reply.Header.Size = (uint16_t)(4u + Reply.Len);
+            SendReply(Port, &Reply,
+                      (uint16_t)(sizeof(Header_t) + 4u + Reply.Len));
+            break;
+        }
+#endif
+
         // ---- scoped offline GPS-map storage (Fusion + overlay apps) -------
         // Unlike ENABLE_FEAT_F4HWN_EXT_FLASH_RW, these commands can only touch
         // the reserved 0x160000-0x1FFFFF map region.
@@ -2169,4 +2472,43 @@ void UART_ServiceCommands(void)
     if (UART_IsCommandAvailable(UART_PORT_UART))
         UART_HandleCommand(UART_PORT_UART);
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    if (UART_IsCommandAvailable(UART_PORT_KPLUG))
+        UART_HandleCommand(UART_PORT_KPLUG);
+#endif
 }
+
+#ifdef ENABLE_K10_KPLUG_SERIAL
+void UART_KplugTick(void)
+{
+    static bool residentOwned;
+
+    if (gGps.enabled)
+    {
+        if (residentOwned && GPS_SerialIsBorrowed())
+            GPS_SerialRelease();
+        residentOwned = false;
+        Kplug_State = 0;
+        return;
+    }
+
+    if (!GPS_SerialIsBorrowed())
+    {
+        residentOwned = false;
+        if (!GPS_KplugAllowed())
+            return;
+        if (!GPS_SerialAcquire(38400u))
+            return;
+        residentOwned = true;
+        Kplug_State = 0;
+    }
+    else if (!residentOwned)
+    {
+        /* An overlay app currently owns the borrowed K-plug UART. */
+        return;
+    }
+
+    if (UART_IsCommandAvailable(UART_PORT_KPLUG))
+        UART_HandleCommand(UART_PORT_KPLUG);
+}
+#endif

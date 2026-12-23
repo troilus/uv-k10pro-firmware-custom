@@ -1631,6 +1631,9 @@ void APP_Update(void)
         // SCHEDULER_Enable();
     }
 #endif
+#if defined(ENABLE_USB) && (defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS))
+    UART_RailPushTick();
+#endif
 
 #ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN
@@ -2101,6 +2104,9 @@ void APP_TimeSlice10ms(void)
 #ifdef ENABLE_FEAT_K10_GPS
     GPS_Poll();
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    UART_KplugTick();
+#endif
 
     BACKLIGHT_Update();
 
@@ -2131,6 +2137,9 @@ void APP_TimeSlice10ms(void)
 #endif
 #if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
     RX_Alert_Tick();
+#endif
+#if defined(ENABLE_USB) && (defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS))
+    UART_RailPushTick();
 #endif
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     if (gActionPickerKey != 0 && FUNCTION_IsRx()) {

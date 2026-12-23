@@ -210,6 +210,17 @@ enable_feature(ENABLE_FEAT_F4HWN_FULL_WATCH)
 if(ENABLE_FEAT_F4HWN_FULL_WATCH AND NOT ENABLE_FEAT_F4HWN)
     message(FATAL_ERROR "ENABLE_FEAT_F4HWN_FULL_WATCH requires ENABLE_FEAT_F4HWN.")
 endif()
+# DW_MAINONLY: draw dual watch (including FULL WATCH) with the single-VFO
+# MAIN ONLY layout. The main channel fills the screen; the second-to-last row
+# shows the other channel, or the S-meter when a channel receives. Off by
+# default; the Fusion and RailRadio presets turn it on.
+enable_feature(ENABLE_FEAT_F4HWN_DW_MAINONLY)
+if(ENABLE_FEAT_F4HWN_DW_MAINONLY AND NOT ENABLE_FEAT_F4HWN)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_DW_MAINONLY requires ENABLE_FEAT_F4HWN.")
+endif()
+if(ENABLE_FEAT_F4HWN_DW_MAINONLY AND NOT ENABLE_RSSI_BAR)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_DW_MAINONLY requires ENABLE_RSSI_BAR.")
+endif()
 # GAME keeps the F+7 hook; the resident breakout.c is compiled only when the
 # overlay does NOT provide Breakout as an app (that is the flash we recover).
 if(ENABLE_FEAT_F4HWN_GAME)

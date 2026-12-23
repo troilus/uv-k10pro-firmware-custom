@@ -21,6 +21,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if defined(ENABLE_FEAT_K10_GPS) && !defined(ENABLE_UART) && defined(ENABLE_FEAT_F4HWN)
+#define ENABLE_K10_KPLUG_SERIAL
+#endif
+
 enum
 {
 #if defined(ENABLE_UART)
@@ -29,14 +33,26 @@ enum
 #if defined(ENABLE_USB)
     UART_PORT_VCP,
 #endif
+#ifdef ENABLE_K10_KPLUG_SERIAL
+    UART_PORT_KPLUG,
+#endif
 };
 
 bool UART_IsCommandAvailable(uint32_t Port);
+#if defined(ENABLE_USB) && (defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS))
+/* Push a queued page to a subscribed RAIL TNC page (see uart.c). */
+void UART_RailPushTick(void);
+#endif
 #if defined(ENABLE_USB) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
 extern uint16_t VCP_ReadIndex;   /* the command parser's VCP_RxBuf read index */
 #endif
 void UART_HandleCommand(uint32_t Port);
 void UART_ServiceCommands(void);
+#ifdef ENABLE_K10_KPLUG_SERIAL
+/* Lend USART1 to the resident K-plug serial port while the GNSS is OFF/absent,
+ * then service its commands. Called from the 10 ms tick. */
+void UART_KplugTick(void);
+#endif
 #ifdef ENABLE_AIRCOPY_UART
 void UART_SendAircopy(const uint16_t *data, uint8_t words);
 #endif

@@ -287,6 +287,63 @@ uint8_t UI_PrintStringSmallCN(const char *pString, uint8_t Start, uint8_t Line)
     return x;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_DW_MAINONLY
+/* Mixed ASCII/GB2312 small-font row with the ASCII glyphs in the bold face.
+ * The Chinese glyphs come from the same 8x8 flash font as
+ * UI_PrintStringSmallCN(): there is no bold Chinese face, so they stay as
+ * they are. The dual-watch line uses this so its ASCII text stands out while
+ * a Chinese channel name remains readable. */
+uint8_t UI_PrintStringSmallCNBold(const char *pString, uint8_t Start, uint8_t Line)
+{
+    const size_t Length = strlen(pString);
+    const uint8_t *font = FONT_GetSmallFont(UI_FONT_SETTING, true);
+    uint8_t x = Start;
+
+    for (size_t i = 0; i < Length; i++) {
+        const uint8_t c = (uint8_t)pString[i];
+
+        if (c >= 0xA1u && c <= 0xF7u && (i + 1u) < Length) {
+            const uint8_t lo = (uint8_t)pString[i + 1u];
+            if (lo >= 0xA1u && lo <= 0xFEu) {
+                if ((unsigned)x + 9u > LCD_WIDTH)
+                    break;
+                const uint32_t idx = (uint32_t)(c - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
+                uint8_t cnDot[RAL_FONT8_SIZE];
+                PY25Q16_ReadBuffer(RAL_FLASH_FONT8_BASE + idx * RAL_FONT8_SIZE,
+                                   cnDot, RAL_FONT8_SIZE);
+                memcpy(gFrameBuffer[Line] + x + 1u, cnDot, RAL_FONT8_SIZE);
+                x = (uint8_t)(x + 9u);
+                i++;
+                continue;
+            }
+        }
+
+        if (c > ' ' && c < 127u) {
+            if ((unsigned)x + 6u > LCD_WIDTH)
+                break;
+            const unsigned int index = c - ' ' - 1u;
+#ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
+            FW_ASSETS_Read(font + index * FONT_SMALL_WIDTH,
+                           gFrameBuffer[Line] + x, FONT_SMALL_WIDTH);
+#else
+            uint16_t bit = index * FONT_SMALL_WIDTH * 7u;
+            for (uint8_t column = 0; column < FONT_SMALL_WIDTH; column++) {
+                const uint16_t byte = bit >> 3;
+                const uint16_t packed = font[byte] | ((uint16_t)font[byte + 1u] << 8);
+                gFrameBuffer[Line][x + column] = (packed >> (bit & 7u)) & 0x7Fu;
+                bit += 7u;
+            }
+#endif
+            x = (uint8_t)(x + 7u);
+        } else if (c == ' ') {
+            x = (uint8_t)(x + 7u);
+        }
+    }
+
+    return x;
+}
+#endif
+
 void UI_PrintStringSmallNormalInverse(const char *pString, uint8_t Start, uint8_t End, uint8_t Line)
 {
     // First draw the string normally

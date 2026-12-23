@@ -213,12 +213,19 @@ void cdc_acm_data_send_with_dtr(const uint8_t *buf, uint32_t size)
     }
 }
 
-void cdc_acm_data_send_with_dtr_async(const uint8_t *buf, uint32_t size)
+int cdc_acm_data_send_with_dtr_async(const uint8_t *buf, uint32_t size)
 {
-    if (0 != size)
-    {
-        usbd_ep_start_write(CDC_IN_EP, buf, size);
-    }
+    if (0 == size)
+        return 0;
+
+    /* The port returns non-zero while the IN endpoint is still busy. Mark the
+     * transfer so reply builders and the RAIL push know the buffer is in use,
+     * and let usbd_cdc_acm_bulk_in() clear it on completion. */
+    ep_tx_busy_flag = true;
+    const int r = usbd_ep_start_write(CDC_IN_EP, buf, size);
+    if (r != 0)
+        ep_tx_busy_flag = false;
+    return r;
 }
 
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
