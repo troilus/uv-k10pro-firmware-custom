@@ -75,6 +75,8 @@
                 "ENABLE_FEAT_F4HWN_PMR": false,
                 "ENABLE_FEAT_F4HWN_GMRS_FRS_MURS": false,
                 "ENABLE_FEAT_F4HWN_CA": true,
+                "ENABLE_FEAT_F4HWN_CN": true,
+                "ENABLE_FEAT_F4HWN_CN_TX_LOCK": false,
                 "ENABLE_FEAT_F4HWN_DEBUG": false,
                 "ENABLE_FEAT_F4HWN_QRCODE": false,
                 "ENABLE_FEAT_F4HWN_MEM": false,

@@ -488,6 +488,10 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             pVfo->TX_LOCK           = !!((d4 >> 6) & 1u);
         }
 
+#ifdef ENABLE_FEAT_F4HWN_CN_TX_LOCK
+        pVfo->TX_LOCK           = true;      // [CN] TXLock forced on every VFO/channel load
+#endif
+
         if (data[5] == 0xFF)
         {
 #ifdef ENABLE_DTMF_CALLING

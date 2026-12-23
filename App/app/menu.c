@@ -427,7 +427,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 
         case MENU_F_LOCK:
             //*pMin = 0;
+#if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
+            *pMin = F_LOCK_CN;      // [CN] locked to CN HAM
+            *pMax = F_LOCK_CN;
+#else
             *pMax = ARRAY_SIZE(gSubMenu_F_LOCK) - 1;
+#endif
             break;
 
         case MENU_TXP:
@@ -637,7 +642,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = ARRAY_SIZE(gSubMenu_SET_PTT) - 1;
             break;
         case MENU_TX_LOCK:
-        #ifdef ENABLE_FEAT_F4HWN_INV
+#if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
+            *pMin = 1;              // [CN] locked to ON
+            *pMax = 1;
+            break;
+#endif
+#ifdef ENABLE_FEAT_F4HWN_INV
         case MENU_SET_INV:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
@@ -1041,6 +1051,9 @@ void MENU_AcceptSetting(void)
 #endif
 
         case MENU_F_LOCK: {
+#if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
+            return;                 // [CN] locked: F Lock stays CN HAM, no save
+#endif
             if(gSubMenuSelection == F_LOCK_NONE) { // select 10 times to enable
                 gUnlockAllTxConfCnt++;
 #ifdef ENABLE_FEAT_F4HWN
@@ -1198,6 +1211,9 @@ void MENU_AcceptSetting(void)
                 break;
         #endif
         case MENU_TX_LOCK:
+#if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
+            return;                 // [CN] locked: TXLock stays on, no save
+#endif
             gTxVfo->TX_LOCK = gSubMenuSelection;
             gRequestSaveChannel       = 1;
             return;

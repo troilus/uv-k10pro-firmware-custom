@@ -447,7 +447,14 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 
     // 0F40..0F47
     PY25Q16_ReadBuffer(0x00A150, Data, 8);
+#ifdef ENABLE_FEAT_F4HWN_CN
+    gSetting_F_LOCK            = (Data[0] < F_LOCK_LEN) ? Data[0] : F_LOCK_CN;
+#else
     gSetting_F_LOCK            = (Data[0] < F_LOCK_LEN) ? Data[0] : F_LOCK_DEF;
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CN_TX_LOCK
+    gSetting_F_LOCK            = F_LOCK_CN;    // [CN] F Lock forced to CN HAM on every boot
+#endif
 #ifndef ENABLE_FEAT_F4HWN
     gSetting_350TX             = (Data[1] < 2) ? Data[1] : false;  // was true
 #endif

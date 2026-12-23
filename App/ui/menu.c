@@ -326,7 +326,7 @@ const char gSubMenu_RESET[][4] FW_ASSET =
     "ALL"
 };
 
-const char gSubMenu_F_LOCK[][25] FW_ASSET =
+const char gSubMenu_F_LOCK[][27] FW_ASSET =
 {
     "DEFAULT+\n137-174\n400-470",
     "FCC HAM\n144-148\n420-450",
@@ -342,6 +342,9 @@ const char gSubMenu_F_LOCK[][25] FW_ASSET =
 #endif
 #ifdef ENABLE_FEAT_F4HWN_GMRS_FRS_MURS
     "GMRS\nFRS\nMURS",
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CN
+    "CN\n409-410\n144-148\n430-440",
 #endif
     "DISABLE\nALL",
     "UNLOCK\nALL",
