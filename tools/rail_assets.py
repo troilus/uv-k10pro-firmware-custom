@@ -153,20 +153,22 @@ def write_blob(dev: Device, base: int, blob: bytes, verify: bool = True):
     if base < REGION_BASE or base + len(blob) > REGION_BASE + REGION_SIZE:
         raise SystemExit(f"address 0x{base:06X}..0x{base + len(blob):06X} outside asset region")
 
+    # 0x0744/0x0746/0x0748 take offsets relative to the 0x160000 asset base.
+    rel = base - REGION_BASE
     sectors = (len(blob) + SECTOR - 1) // SECTOR
     print(f"erase {sectors} sectors at 0x{base:06X}")
     for i in range(sectors):
-        dev.erase_sector(base + i * SECTOR)
+        dev.erase_sector(rel + i * SECTOR)
 
     print(f"write {len(blob)} bytes")
     for off in range(0, len(blob), CHUNK):
-        dev.write_chunk(base + off, blob[off:off + CHUNK])
+        dev.write_chunk(rel + off, blob[off:off + CHUNK])
 
     if verify:
         print("verify", end="", flush=True)
         for off in range(0, len(blob), CHUNK):
             part = blob[off:off + CHUNK]
-            got = dev.read_chunk(base + off, len(part))
+            got = dev.read_chunk(rel + off, len(part))
             if got != part:
                 raise SystemExit(f"\nmismatch at 0x{base + off:06X}")
         print(" OK")
