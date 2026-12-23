@@ -479,7 +479,9 @@ extern volatile uint8_t      boot_counter_10ms;
     extern volatile bool gScheduleVfoSave;
     extern bool gVfoStateChanged;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     extern char gListName[MR_CHANNELS_LIST][4];
+#endif
 #endif
 
 int32_t NUMBER_AddWithWraparound(int32_t Base, int32_t Add, int32_t LowerLimit, int32_t UpperLimit);

@@ -108,7 +108,11 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
     [ACTION_OPT_NONE] = &FUNCTION_NOP,
     [ACTION_OPT_POWER] = &ACTION_Power,
     [ACTION_OPT_MONITOR] = &ACTION_Monitor,
+#ifdef ENABLE_RAIL_SLIM_MENU
+    [ACTION_OPT_SCAN] = NULL,
+#else
     [ACTION_OPT_SCAN] = &ACTION_ScanRestart,
+#endif
     [ACTION_OPT_KEYLOCK] = &COMMON_KeypadLockToggle,
     [ACTION_OPT_A_B] = &COMMON_SwitchVFOs,
     [ACTION_OPT_VFO_MR] = &COMMON_SwitchVFOMode,
@@ -136,7 +140,11 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
 #ifdef ENABLE_FEAT_F4HWN
     [ACTION_OPT_RXMODE] = &ACTION_RxMode,
     [ACTION_OPT_MAINONLY] = &ACTION_MainOnly,
+#ifdef ENABLE_RAIL_SLIM_MENU
+    [ACTION_OPT_PTT] = NULL,
+#else
     [ACTION_OPT_PTT] = &ACTION_Ptt,
+#endif
     [ACTION_OPT_WN] = &ACTION_Wn,
     //#if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
         [ACTION_OPT_MUTE] = &ACTION_Mute,
@@ -307,11 +315,13 @@ void ACTION_Scan(bool bRestart)
     // not scanning
     gMonitor = false;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_DTMF_CALLING
     DTMF_clear_RX();
 #endif
     gDTMF_RX_live_timeout = 0;
     DTMF_clear_input_box_memory();
+#endif
 
     RADIO_SelectVfos();
 
@@ -465,6 +475,17 @@ bool ACTION_PickerProcessKey(KEY_Code_t key, bool isPressed, bool isHeld)
         case KEY_UP:
         case KEY_DOWN:
             if (isPressed && !isHeld) {
+#ifdef ENABLE_RAIL_SLIM_MENU
+                do {
+                    if (key == KEY_UP) {
+                        if (--*selection == 0)
+                            *selection = SIDEFUNCTION_COUNT - 1;
+                    }
+                    else if (++*selection >= SIDEFUNCTION_COUNT) {
+                        *selection = 1;
+                    }
+                } while (!ACTION_IsAvailable(*selection));
+#else
                 if (key == KEY_UP) {
                     if (--*selection == 0)
                         *selection = SIDEFUNCTION_COUNT - 1;
@@ -472,6 +493,7 @@ bool ACTION_PickerProcessKey(KEY_Code_t key, bool isPressed, bool isHeld)
                 else if (++*selection >= SIDEFUNCTION_COUNT) {
                     *selection = 1;
                 }
+#endif
 
                 gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
                 gUpdateDisplay = true;
@@ -510,6 +532,7 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 {
     HideFKeyIcon();
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScreenToDisplay == DISPLAY_MAIN && gDTMF_InputMode){
          // entering DTMF code
 
@@ -538,6 +561,7 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 #endif
         return;
     }
+#endif
 
     enum ACTION_OPT_t func = ACTION_OPT_NONE;
     switch(Key) {
@@ -881,7 +905,16 @@ void ACTION_SetRxMode(uint8_t mode)
 
 void ACTION_RxMode(void)
 {
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+#ifdef ENABLE_RAIL_SLIM_MENU
+    if (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF ||
+        gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) {
+        gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
+        gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+    } else {
+        gEeprom.DUAL_WATCH = gEeprom.TX_VFO + 1;
+        gEeprom.CROSS_BAND_RX_TX = gEeprom.TX_VFO + 1;
+    }
+#elif defined(ENABLE_FEAT_F4HWN_FULL_WATCH)
     uint8_t mode = ACTION_GetRxMode() + 1;
     ACTION_SetRxMode(mode < 6 ? mode : 0);
 #else

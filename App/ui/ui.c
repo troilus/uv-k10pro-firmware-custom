@@ -85,7 +85,9 @@ void GUI_SelectNextDisplay(GUI_DisplayType_t Display)
 
     if (gScreenToDisplay != Display)
     {
+#ifndef ENABLE_RAIL_SLIM_MENU
         DTMF_clear_input_box();
+#endif
 
         gInputBoxIndex       = 0;
         gIsInSubMenu         = false;

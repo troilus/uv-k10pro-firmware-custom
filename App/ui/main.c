@@ -302,6 +302,9 @@ static void UI_MAIN_DrawScanListName(void)
     } else if (scan_list == SCAN_LIST_MODE_ALL) {
         *p++ = 'A'; *p++ = 'L'; *p++ = 'L';
     } else {
+#ifdef ENABLE_RAIL_SLIM_MENU
+        *p++ = 'A'; *p++ = 'L'; *p++ = 'L';
+#else
         const char *name = gListName[scan_list - 1];
 
         if (IsEmptyName(name, sizeof(gListName[0]))) {
@@ -311,6 +314,7 @@ static void UI_MAIN_DrawScanListName(void)
             for (uint8_t i = 0; i < 3 && name[i]; i++)
                 *p++ = name[i];
         }
+#endif
     }
     *p = '\0';
 
@@ -1294,6 +1298,7 @@ void UI_MAIN_TimeSlice500ms(void)
             DisplayRSSIBar(true);
         }
 #ifdef ENABLE_FEAT_F4HWN // Blink Green Led for white...
+#ifndef ENABLE_RAIL_SLIM_MENU
         else if(gSetting_set_eot > 0 && RxBlinkLed == 2)
         {
             if(RxBlinkLedCounter <= 8)
@@ -1341,6 +1346,7 @@ void UI_MAIN_TimeSlice500ms(void)
                 RxBlinkLed = 0;
             }
         }
+#endif
 #endif
     }
 }
@@ -1652,6 +1658,7 @@ void UI_DisplayMain(void)
 #endif
 
 
+#ifndef ENABLE_RAIL_SLIM_MENU
             if (gDTMF_InputMode
 #ifdef ENABLE_DTMF_CALLING
                 || gDTMF_CallState != DTMF_CALL_STATE_NONE || gDTMF_IsTx
@@ -1711,6 +1718,7 @@ void UI_DisplayMain(void)
                 continue;
 #endif
             }
+#endif
 
             // highlight the selected/used VFO with a marker
             if (isMainVFO)
@@ -1955,6 +1963,9 @@ void UI_DisplayMain(void)
                         displayStr = "OFF";
                     } 
                     else {
+#ifdef ENABLE_RAIL_SLIM_MENU
+                        displayStr = "ALL";
+#else
                         // List 1 to MR_CHANNELS_LIST
                         const char *name = gListName[countList - 1];
                         
@@ -1967,6 +1978,7 @@ void UI_DisplayMain(void)
                             sprintf(String, "%.3s", name);
                         }
                         displayStr = String;
+#endif
                     }
                 }
                 else
@@ -2231,7 +2243,12 @@ void UI_DisplayMain(void)
             UI_PrintStringSmallNormal(s, LCD_WIDTH + 22, 0, line + 1);
             UI_PrintStringSmallNormal(t, LCD_WIDTH + 2, 0, line + 1);
 
-            if (isMainOnly() && !gDTMF_InputMode)
+            if (isMainOnly()
+#ifdef ENABLE_RAIL_SLIM_MENU
+            )
+#else
+                && !gDTMF_InputMode)
+#endif
             {
                 if(shift == 0)
                 {
@@ -2520,6 +2537,7 @@ void UI_DisplayMain(void)
         if (rx || gCurrentFunction == FUNCTION_FOREGROUND || gCurrentFunction == FUNCTION_POWER_SAVE)
         {
             #if 1
+#ifndef ENABLE_RAIL_SLIM_MENU
                 if (gSetting_live_DTMF_decoder &&
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
                     gEeprom.DUAL_WATCH != DUAL_WATCH_FULL &&
@@ -2553,6 +2571,9 @@ void UI_DisplayMain(void)
 
 #endif
                 }
+#else
+                (void)rx;
+#endif
             #else
                 if (gSetting_live_DTMF_decoder && gDTMF_RX_index > 0)
                 {   // show live DTMF decode
@@ -2596,7 +2617,12 @@ void UI_DisplayMain(void)
     //if(gEeprom.MENU_LOCK == false)
     //{
     //#endif
-    if (isMainOnly() && !gDTMF_InputMode)
+    if (isMainOnly()
+#ifdef ENABLE_RAIL_SLIM_MENU
+    )
+#else
+        && !gDTMF_InputMode)
+#endif
     {
         sprintf(String, "VFO %s", activeTxVFO ? "B" : "A");
 

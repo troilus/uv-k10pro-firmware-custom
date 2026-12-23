@@ -179,6 +179,13 @@ void UI_DisplayStatus()
                     strcpy(str, "ALL");
                     end = 14;
                 }
+#ifdef ENABLE_RAIL_SLIM_MENU
+                else
+                {
+                    strcpy(str, "ALL");
+                    end = 14;
+                }
+#else
                 else
                 {
                     const char *name = gListName[gEeprom.SCAN_LIST_DEFAULT - 1];
@@ -192,6 +199,7 @@ void UI_DisplayStatus()
                         end = 10;
                     }
                 }
+#endif
 
                 if (gEeprom.SCAN_LIST_ENABLED) {
                     strcat(str, "+");

@@ -72,7 +72,11 @@ static const char gpsFilterSky[] = "$PCAS03,1,0,1,1,1,0,0,0*02\r\n";
 
 gps_t gGps;
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+static uint8_t  gpsDma[256];               // ~22 ms of 115200 baud between two polls
+#else
 static uint8_t  gpsDma[512];               // ~44 ms of 115200 baud between two polls
+#endif
 static uint16_t gpsReadPos;
 static char     gpsLine[GPS_LINE_MAX];      // NMEA max 82 chars + margin
 static uint8_t  gpsLineLen;
@@ -166,7 +170,7 @@ static void GPS_HwStop(void)
 
 /* The overlay K-plug service owns USART1 only while the normal foreground
  * loop is suspended.  Reuse gpsDma: it is otherwise idle once the module is
- * powered down, and its 512 bytes are a better ring than allocating another
+ * powered down, and its DMA ring is a better buffer than allocating another
  * resident buffer for one app. */
 bool GPS_SerialAcquire(uint32_t baud)
 {
@@ -491,8 +495,8 @@ bool GPS_GetPosition(int32_t *lat, int32_t *lon)
         gpsPresence == GPS_PRESENCE_ABSENT || gGps.state == GPS_STATE_ABSENT)
         return false;
 
-    /* An overlay that asks rarely (the APRS TX beacon timer) leaves the
-     * 512-byte DMA ring unread for minutes. Its contents have no arrival
+    /* An overlay that asks rarely (the APRS TX beacon timer) leaves the DMA
+     * ring unread for minutes. Its contents have no arrival
      * timestamp: if the receiver went silent, parsing its last old RMC now
      * would make that position look fresh. Drop an untrustworthy backlog and
      * accept only an RMC received after this request. */

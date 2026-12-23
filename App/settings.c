@@ -38,6 +38,7 @@
 
 EEPROM_Config_t gEeprom = { 0 };
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 // Load a DTMF code from EEPROM, falling back to default_val if invalid.
 static void SETTINGS_LoadEepromDtmf(uint32_t addr, char *dest, size_t size, const char *default_val)
 {
@@ -54,6 +55,7 @@ static void SETTINGS_LoadEepromDtmf(uint32_t addr, char *dest, size_t size, cons
         strcpy(dest, default_val);
     }
 }
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG
 void SETTINGS_InitEEPROM(bool preserve_display_mode)
@@ -307,7 +309,11 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     gEeprom.KEY_M_LONG_PRESS_ACTION      = ((Data[0] >> 1) < ACTION_OPT_LEN) ? (Data[0] >> 1) : ACTION_OPT_NONE;
     gEeprom.KEY_1_SHORT_PRESS_ACTION     = (Data[1] < ACTION_OPT_LEN) ? Data[1] : ACTION_OPT_MONITOR;
     gEeprom.KEY_1_LONG_PRESS_ACTION      = (Data[2] < ACTION_OPT_LEN) ? Data[2] : ACTION_OPT_NONE;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gEeprom.KEY_2_SHORT_PRESS_ACTION     = (Data[3] < ACTION_OPT_LEN) ? Data[3] : ACTION_OPT_NONE;
+#else
     gEeprom.KEY_2_SHORT_PRESS_ACTION     = (Data[3] < ACTION_OPT_LEN) ? Data[3] : ACTION_OPT_SCAN;
+#endif
     gEeprom.KEY_2_LONG_PRESS_ACTION      = (Data[4] < ACTION_OPT_LEN) ? Data[4] : ACTION_OPT_NONE;
     {   // UV-K10 Pro blue side key
         uint8_t k3[2];
@@ -428,11 +434,13 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     SETTINGS_LoadEepromDtmf(0x00A0F8 + 0x10, gEeprom.REVIVE_CODE, sizeof(gEeprom.REVIVE_CODE), "9DCBA");
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     // 0EF8..0F07
     SETTINGS_LoadEepromDtmf(0x00A0F8 + 0x18, gEeprom.DTMF_UP_CODE, sizeof(gEeprom.DTMF_UP_CODE), "12345");
 
     // 0F08..0F17
     SETTINGS_LoadEepromDtmf(0x00A0F8 + 0x28, gEeprom.DTMF_DOWN_CODE, sizeof(gEeprom.DTMF_DOWN_CODE), "54321");
+#endif
 
     // 0F18..0F1F
     PY25Q16_ReadBuffer(0x00A130, Data, 8);
@@ -530,7 +538,9 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     */
 
     // Init list name
+#ifndef ENABLE_RAIL_SLIM_MENU
     PY25Q16_ReadBuffer(0x00880E, gListName, sizeof(gListName));
+#endif
 
     // Init attr cache
     MR_InitChannelAttributesCache();
@@ -635,6 +645,62 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         // And set special session settings for actions
         gSetting_set_ptt_session = gSetting_set_ptt;
     #endif
+
+#ifdef ENABLE_RAIL_SLIM_MENU
+    /* RailRadio slim build: removed features keep fixed values regardless of
+     * whatever an older EEPROM or another firmware stored. */
+    gSetting_F_LOCK                    = F_LOCK_CN;
+    gSetting_set_lck                   = SET_LCK_PTT;
+    gSetting_set_met                   = 1;
+    gSetting_set_gui                   = 1;
+    gSetting_set_ptt                   = 0;
+    gSetting_set_ptt_session           = false;
+    gSetting_set_tot                   = 0;
+    gSetting_set_eot                   = 0;
+    gSetting_set_tmr                   = 0;
+    gSetting_live_DTMF_decoder         = false;
+    gEeprom.MIC_SENSITIVITY            = 8;
+    gEeprom.TAIL_TONE_ELIMINATION      = false;
+    gEeprom.REPEATER_TAIL_TONE_ELIMINATION = 0;
+    gEeprom.DTMF_SIDE_TONE             = false;
+    gEeprom.SET_KEY                    = 0;
+    gEeprom.MENU_LOCK                  = false;
+    gEeprom.SCAN_RESUME_MODE           = 14;
+    gEeprom.SCAN_LIST_DEFAULT          = SCAN_LIST_MODE_ALL;
+    gEeprom.SCAN_LIST_ENABLED          = false;
+    gEeprom.SCANLIST_PRIORITY_CH[0]    = MR_CHANNELS_MAX;
+    gEeprom.SCANLIST_PRIORITY_CH[1]    = MR_CHANNELS_MAX;
+    gEeprom.SCAN_LIST_MIX_MASK         = SCAN_LIST_MIX_MASK_ALL;
+
+    if (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF ||
+        gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) {
+        gEeprom.DUAL_WATCH      = gEeprom.TX_VFO + 1;
+        gEeprom.CROSS_BAND_RX_TX = gEeprom.TX_VFO + 1;
+    } else {
+        gEeprom.DUAL_WATCH      = DUAL_WATCH_OFF;
+        gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+    }
+
+    /* Removed side-key actions fall back to NONE. */
+    {
+        uint8_t *const actions[] = {
+            &gEeprom.KEY_M_LONG_PRESS_ACTION,
+            &gEeprom.KEY_1_SHORT_PRESS_ACTION,
+            &gEeprom.KEY_1_LONG_PRESS_ACTION,
+            &gEeprom.KEY_2_SHORT_PRESS_ACTION,
+            &gEeprom.KEY_2_LONG_PRESS_ACTION,
+            &gK10Key3ShortAction,
+            &gK10Key3LongAction,
+            &gK10BandShortAction,
+            &gK10BandLongAction,
+        };
+        for (unsigned i = 0; i < ARRAY_SIZE(actions); i++) {
+            const uint8_t a = *actions[i];
+            if (a == ACTION_OPT_SCAN || a == ACTION_OPT_PTT || a == ACTION_OPT_RXA)
+                *actions[i] = ACTION_OPT_NONE;
+        }
+    }
+#endif
 }
 
 #ifdef K10_STOCK_CAL
@@ -696,6 +762,9 @@ void SETTINGS_LoadCalibration(void)
 
     //PY25Q16_ReadBuffer(0x1F80 + gEeprom.MIC_SENSITIVITY, &Mic, 1);
     //gEeprom.MIC_SENSITIVITY_TUNING = (Mic < 32) ? Mic : 15;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gEeprom.MIC_SENSITIVITY = 8;
+#endif
     gEeprom.MIC_SENSITIVITY_TUNING = gMicGain_dB2[gEeprom.MIC_SENSITIVITY];
 
     {

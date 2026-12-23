@@ -126,9 +126,15 @@ enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
     uint8_t       gSetting_set_ctr = 10;
     bool          gSetting_set_inv = false;
     uint8_t       gSetting_set_eot = 0;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    uint8_t       gSetting_set_lck = SET_LCK_PTT;
+    bool          gSetting_set_met = 1;
+    bool          gSetting_set_gui = 1;
+#else
     uint8_t       gSetting_set_lck = SET_LCK_KEYS;
     bool          gSetting_set_met = 0;
     bool          gSetting_set_gui = 0;
+#endif
     #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         uint8_t       gSetting_set_fnt = FONT_VARIANT_DEFAULT;
     #endif
@@ -351,7 +357,9 @@ uint8_t           gIsLocked = 0xFF;
     volatile uint16_t gVfoSaveCountdown_10ms = 0;
     volatile bool gScheduleVfoSave = false;
     bool gVfoStateChanged = false;
+#ifndef ENABLE_RAIL_SLIM_MENU
     char    gListName[MR_CHANNELS_LIST][4];
+#endif
 #endif
 
 inline void FUNCTION_NOP() { ; }

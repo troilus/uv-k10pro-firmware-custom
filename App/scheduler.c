@@ -63,13 +63,17 @@ void SysTick_Handler(void)
 
 #ifdef ENABLE_FEAT_F4HWN
         DECREMENT_AND_TRIGGER(gVfoSaveCountdown_10ms, gScheduleVfoSave);
+#ifndef ENABLE_RAIL_SLIM_MENU
         DECREMENT_AND_TRIGGER(gTxTimerCountdownAlert_500ms - ALERT_TOT * 2, gTxTimeoutReachedAlert);
         #ifdef ENABLE_FEAT_F4HWN_RX_TX_TIMER
             DECREMENT(gRxTimerCountdown_500ms);
         #endif
 #endif
+#endif
         
+#ifndef ENABLE_RAIL_SLIM_MENU
         DECREMENT_AND_TRIGGER(gTxTimerCountdown_500ms, gTxTimeoutReached);
+#endif
         DECREMENT(gSerialConfigCountDown_500ms);
     }
 

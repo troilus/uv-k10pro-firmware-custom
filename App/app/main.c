@@ -75,6 +75,7 @@ static void VFO_RestoreBackup(void) {
     }
 }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 static void toggle_chan_scanlist(void)
 {   // toggle the selected channels scanlist setting
 
@@ -113,6 +114,7 @@ static void toggle_chan_scanlist(void)
     gVfoConfigureMode = VFO_CONFIGURE;
     gFlagResetVfos    = true;
 }
+#endif
 
 static void processK1KeyFunction(const KEY_Code_t Key, const bool beep);
 static void processFKeyFunction(const KEY_Code_t Key, const bool beep);
@@ -237,6 +239,7 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
             break;
 
         case KEY_4:
+#ifndef ENABLE_RAIL_SLIM_MENU
             HideFKeyIcon();
 
             if (gScanStateDir != SCAN_OFF) {
@@ -250,6 +253,9 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
 
             SCANNER_Start(false);
             gRequestDisplayScreen = DISPLAY_SCANNER;
+#else
+            HideFKeyIcon();
+#endif
             break;
 
         case KEY_5:
@@ -266,12 +272,16 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
                 }
                 gRequestSaveVFO   = true;
                 gVfoConfigureMode = VFO_CONFIGURE_RELOAD;
-#elif defined(ENABLE_SPECTRUM) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+#elif defined(ENABLE_SPECTRUM) || (defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) && !defined(ENABLE_RAIL_SLIM_MENU))
                 ACTION_Spectrum();
+#else
+                gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
 #endif
             }
             else {
+#ifndef ENABLE_RAIL_SLIM_MENU
                 toggle_chan_scanlist();
+#endif
             }
 
             break;
@@ -338,6 +348,11 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
         case KEY_UP:
         case KEY_DOWN:
             {
+#ifdef ENABLE_RAIL_SLIM_MENU
+                if (gScanStateDir == SCAN_OFF) {
+                    CHFRSCANNER_Start(true, (Key == KEY_UP) ? SCAN_FWD : SCAN_REV);
+                }
+#else
                 bool isKeyUp = (Key == KEY_UP);
 
                 if (gScanStateDir != SCAN_OFF) {
@@ -355,6 +370,7 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
                     }
                     gVfoConfigureMode = VFO_CONFIGURE;
                 }
+#endif
 
                 gWasFKeyPressed = false;
 
@@ -391,6 +407,7 @@ static void processK1KeyFunction(const KEY_Code_t Key, const bool beep)
     }
 }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 static bool startCssScan(void)
 {
 #ifdef ENABLE_NOAA
@@ -414,6 +431,7 @@ static bool startCssScan(void)
     gUpdateStatus = true;
     return true;
 }
+#endif
 
 static void processK10KeyFunction(const KEY_Code_t Key, const bool beep)
 {
@@ -462,7 +480,11 @@ static void processK10KeyFunction(const KEY_Code_t Key, const bool beep)
             break;
 
         case KEY_5: // SER
+#ifndef ENABLE_RAIL_SLIM_MENU
             startCssScan();
+#else
+            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+#endif
             break;
 
         case KEY_6: // WX
@@ -478,7 +500,7 @@ static void processK10KeyFunction(const KEY_Code_t Key, const bool beep)
             break;
 
         case KEY_8: // SPEC
-#if defined(ENABLE_SPECTRUM) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+#if defined(ENABLE_SPECTRUM) || (defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) && !defined(ENABLE_RAIL_SLIM_MENU))
             ACTION_Spectrum();
 #else
             gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
@@ -533,7 +555,9 @@ static void processFKeyFunction(const KEY_Code_t Key, const bool beep)
                     return;
                 }
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
                 toggle_chan_scanlist();
+#endif
                 return;
             }
 
@@ -671,6 +695,9 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     if (!gWasFKeyPressed) { // F-key wasn't pressed
 
         if (gScanStateDir != SCAN_OFF){
+#ifdef ENABLE_RAIL_SLIM_MENU
+            return;
+#else
             INPUTBOX_Append(Key);
 
             /* Wait until exactly two digits are entered */
@@ -731,6 +758,7 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             }
 
             return;
+#endif
         }
 
         const uint8_t Vfo = gEeprom.TX_VFO;
@@ -1010,7 +1038,11 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
         return;
     }
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    if (!bKeyPressed) { // menu key released
+#else
     if (!bKeyPressed && !gDTMF_InputMode) { // menu key released
+#endif
         gKeyInputCountdown = 1;
         channelMoveSwitch();
 
@@ -1051,6 +1083,11 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
 
 static void MAIN_Key_STAR(bool bKeyPressed, bool bKeyHeld)
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    if (!bKeyHeld && bKeyPressed)
+        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+    return;
+#else
     if (gCurrentFunction == FUNCTION_TRANSMIT)
         return;
     
@@ -1130,6 +1167,7 @@ static void MAIN_Key_STAR(bool bKeyPressed, bool bKeyHeld)
     
     //gPttWasReleased = true; Fixed issue #138
     gUpdateStatus   = true;
+#endif
 }
 
 static void MAIN_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
@@ -1241,6 +1279,7 @@ void MAIN_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gDTMF_InputMode && bKeyPressed && !bKeyHeld) {
         const char Character = DTMF_GetCharacter(Key);
         if (Character != 0xFF)
@@ -1253,6 +1292,7 @@ void MAIN_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             return;
         }
     }
+#endif
 
     // TODO: ???
 //  if (Key > KEY_PTT)

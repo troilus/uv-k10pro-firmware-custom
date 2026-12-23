@@ -503,7 +503,10 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
 #ifdef ENABLE_FEAT_F4HWN_CN_TX_LOCK
         pVfo->TX_LOCK           = true;      // [CN] TXLock forced on every VFO/channel load
 #endif
-
+#ifdef ENABLE_RAIL_SLIM_MENU
+        pVfo->BUSY_CHANNEL_LOCK = false;
+        pVfo->DTMF_PTT_ID_TX_MODE = PTT_ID_OFF;
+#else
         if (data[5] == 0xFF)
         {
 #ifdef ENABLE_DTMF_CALLING
@@ -519,6 +522,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             uint8_t pttId = ((data[5] >> 1) & 7u);
             pVfo->DTMF_PTT_ID_TX_MODE  = pttId < ARRAY_SIZE(gSubMenu_PTT_ID) ? pttId : PTT_ID_OFF;
         }
+#endif
 
         // ***************
 
@@ -584,7 +588,13 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
             pConfig->Frequency = 43300000;
     }
 
-    pVfo->Compander = att->compander;
+#ifdef ENABLE_RAIL_SLIM_MENU
+        pVfo->BUSY_CHANNEL_LOCK = false;
+        pVfo->Compander = 0;
+        pVfo->DTMF_PTT_ID_TX_MODE = PTT_ID_OFF;
+#else
+        pVfo->Compander = att->compander;
+#endif
 
     #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
     if(gRemoveOffset)
@@ -1104,8 +1114,10 @@ void RADIO_SetupRegisters(bool switchToForeground)
     // RX expander
     BK4819_SetCompander(RADIO_IsRxCompanderOn(gRxVfo) ? gRxVfo->Compander : 0);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     BK4819_EnableDTMF();
     InterruptMask |= BK4819_REG_3F_DTMF_5TONE_FOUND;
+#endif
 
     RADIO_SetupAGC(gRxVfo->Modulation == MODULATION_AM, false);
     //RADIO_SetupAGC(false, false);
@@ -1523,6 +1535,9 @@ void RADIO_PrepareTX(void)
 
     gTxTimerCountdown_500ms = 0;            // no timeout
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gTxTimerCountdownAlert_500ms = 0;
+#else
     #ifdef ENABLE_TX1750
     if (!gTx1750Active)
     #endif
@@ -1543,6 +1558,7 @@ void RADIO_PrepareTX(void)
         gTxTimerCountdownAlert_500ms = gTxTimerCountdown_500ms;
 #endif
     }
+#endif
 
     gTxTimeoutReached    = false;
 
@@ -1587,7 +1603,9 @@ void RADIO_SendEndOfTransmission(void)
     #endif
 
     BK4819_PlayRoger(Bandwidth);
+#ifndef ENABLE_RAIL_SLIM_MENU
     DTMF_SendEndOfTransmission();
+#endif
 
     // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
     RADIO_SendCssTail();

@@ -145,6 +145,7 @@ void FUNCTION_PowerSave() {
 
 void FUNCTION_Transmit()
 {
+#ifndef ENABLE_RAIL_SLIM_MENU
     // if DTMF is enabled when TX'ing, it changes the TX audio filtering !! .. 1of11
     BK4819_DisableDTMF();
 
@@ -156,6 +157,7 @@ void FUNCTION_Transmit()
     // clear the DTMF RX live decoder buffer
     gDTMF_RX_live_timeout = 0;
     DTMF_clear_input_box_memory();
+#endif
 
 #if defined(ENABLE_FMRADIO_EMBEDDED)
     if (gFmRadioMode)
@@ -171,10 +173,12 @@ void FUNCTION_Transmit()
     // turn the RED LED on
     BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, true);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     DTMF_Reply();
 
     if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
         BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
+#endif
 
 #ifdef ENABLE_TX1750
     if (gTx1750Active) {

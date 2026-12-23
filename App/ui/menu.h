@@ -261,6 +261,8 @@ extern const char*                  gSubMenu_NA;
 extern const char* const            gSubMenu_TOT[11];
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
 extern const char            gSubMenu_RXMode[6][16];
+#elif defined(ENABLE_RAIL_SLIM_MENU)
+extern const char            gSubMenu_RXMode[2][16];
 #else
 extern const char            gSubMenu_RXMode[4][16];
 #endif

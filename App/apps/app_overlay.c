@@ -954,7 +954,11 @@ static int app_mr(uint8_t op, uint16_t index, void *out)
     if (op == APP_MR_LIST_NAME) {
         if (index < 1u || index > APP_MR_LISTS)
             return APP_MR_INVALID;
-
+#ifdef ENABLE_RAIL_SLIM_MENU
+        if (out != NULL)
+            ((char *)out)[0] = '\0';
+        return 0;
+#else
         const char *const name = gListName[index - 1u];
         uint8_t n = 0;
         while (n < sizeof(gListName[0]) && name[n] >= 32 && name[n] < 127)
@@ -966,6 +970,7 @@ static int app_mr(uint8_t op, uint16_t index, void *out)
             ((char *)out)[n] = '\0';
         }
         return n;
+#endif
     }
 
     if (op == APP_MR_STAGE) {

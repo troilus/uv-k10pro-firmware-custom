@@ -189,8 +189,10 @@ void Main(void)
 
     // Not implementing authentic device checks
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     memset(gDTMF_String, '-', sizeof(gDTMF_String));
     gDTMF_String[sizeof(gDTMF_String) - 1] = 0;
+#endif
 
     BK4819_Init();
 

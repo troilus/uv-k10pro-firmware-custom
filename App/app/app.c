@@ -1180,6 +1180,7 @@ static void CheckRadioInterrupts(void)
 //          g_CTCSS_Lost = true;
 
         if (interrupts.dtmf5ToneFound) {    
+#ifndef ENABLE_RAIL_SLIM_MENU
             const char c = DTMF_GetCharacter(BK4819_GetDTMF_5TONE_Code()); // save the RX'ed DTMF character
             if (c != 0xff) {
                 if (gCurrentFunction != FUNCTION_TRANSMIT) {
@@ -1212,6 +1213,7 @@ static void CheckRadioInterrupts(void)
 #endif
                 }
             }
+#endif
         }
 
         if (interrupts.cssTailFound)
@@ -1616,6 +1618,7 @@ void APP_Update(void)
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN
     if (gCurrentFunction == FUNCTION_TRANSMIT && (gTxTimeoutReachedAlert || SerialConfigInProgress()))
     {
@@ -1652,8 +1655,13 @@ void APP_Update(void)
         }
     }
 #endif
+#endif
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    if (gCurrentFunction == FUNCTION_TRANSMIT && SerialConfigInProgress())
+#else
     if (gCurrentFunction == FUNCTION_TRANSMIT && (gTxTimeoutReached || SerialConfigInProgress()))
+#endif
     {   // transmitter timed out or must de-key
         gTxTimeoutReached = false;
 
@@ -1664,6 +1672,7 @@ void APP_Update(void)
             BACKLIGHT_SetBrightness(gEeprom.BACKLIGHT_MAX);
         }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         gTxTimeoutReachedAlert = false;
         gTxTimeoutToneAlert = 800;
 
@@ -1686,6 +1695,7 @@ void APP_Update(void)
             ST7565_ContrastAndInv();
             #endif
         }
+#endif
 #endif
 
         APP_EndTransmission();
@@ -2244,12 +2254,14 @@ void APP_TimeSlice10ms(void)
 
 void cancelUserInputModes(void)
 {
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gDTMF_InputMode || gDTMF_InputBox_Index > 0)
     {
         DTMF_clear_input_box();
         gRequestDisplayScreen = DISPLAY_MAIN;
         gUpdateDisplay        = true;
     }
+#endif
 
     if (gWasFKeyPressed || gKeyInputCountdown > 0 || gInputBoxIndex > 0)
     {
@@ -2324,6 +2336,7 @@ void APP_TimeSlice500ms(void)
         }
     }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gDTMF_RX_live_timeout > 0)
     {
         #ifdef ENABLE_RSSI_BAR
@@ -2341,6 +2354,7 @@ void APP_TimeSlice500ms(void)
             }
         }
     }
+#endif
 
     if (gMenuCountdown > 0)
         if (--gMenuCountdown == 0)
@@ -2499,8 +2513,13 @@ void APP_TimeSlice500ms(void)
         && !gBeamActive
 #endif
     ) {
+#ifdef ENABLE_RAIL_SLIM_MENU
+        if (gEeprom.AUTO_KEYPAD_LOCK && gKeyLockCountdown > 0
+            && gScreenToDisplay != DISPLAY_MENU && --gKeyLockCountdown == 0)
+#else
         if (gEeprom.AUTO_KEYPAD_LOCK && gKeyLockCountdown > 0 && !gDTMF_InputMode
             && gScreenToDisplay != DISPLAY_MENU && --gKeyLockCountdown == 0)
+#endif
         {
             gEeprom.KEY_LOCK = true;     // lock the keyboard
             gUpdateStatus = true;            // lock symbol needs showing
@@ -2521,7 +2540,11 @@ void APP_TimeSlice500ms(void)
                 BACKLIGHT_TurnOn();
             }
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+            if (gInputBoxIndex > 0) {
+#else
             if (gInputBoxIndex > 0 || gDTMF_InputMode) {
+#endif
                 AUDIO_PlayBeep(BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL);
             }
 /*
@@ -2534,7 +2557,9 @@ void APP_TimeSlice500ms(void)
                 RADIO_SetupRegisters(true);
             }
 */
+#ifndef ENABLE_RAIL_SLIM_MENU
             DTMF_clear_input_box();
+#endif
 
             HideFKeyIcon();
             gInputBoxIndex   = 0;
@@ -2787,12 +2812,14 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             && gActionPickerKey == 0
 #endif
         ) { // exit key held pressed
+#ifndef ENABLE_RAIL_SLIM_MENU
             // clear the live DTMF decoder
             if (gDTMF_RX_live[0] != 0) {
                 DTMF_clear_input_box_memory();
                 gDTMF_RX_live_timeout = 0;
                 gUpdateDisplay        = true;
             }
+#endif
 
             // cancel user input
             MENU_CancelRgbEditor();
@@ -2964,6 +2991,11 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         }
 #endif
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+        if (Key == KEY_PTT)
+            GENERIC_Key_PTT(bKeyPressed);
+        goto Skip;
+#else
 #ifdef ENABLE_TX1750
         if (!gTx1750Active)
 #endif
@@ -3031,6 +3063,7 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             else if (!bKeyHeld)
                 gPttWasReleased = true;
         }
+#endif
 #endif
     }
     else if (

@@ -71,7 +71,11 @@ const char MenuListName[][MENU_NAME_SIZE] FW_ASSET =
 
 _Static_assert(ARRAY_SIZE(MenuListId) == ARRAY_SIZE(MenuListName), "menu list tables out of sync");
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+const uint8_t FIRST_HIDDEN_MENU_ITEM = MENU_350EN;
+#else
 const uint8_t FIRST_HIDDEN_MENU_ITEM = MENU_F_LOCK;
+#endif
 
 static const char gBatCalLabel[][4] FW_ASSET =
 {
@@ -266,6 +270,10 @@ uint8_t gCpyCfgProgress;
 
 const char gSubMenu_RXMode[][16] FW_ASSET =
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    "MAIN\nONLY",       // TX and RX on main only
+    "MAIN TX\nDUAL RX", // always TX on main, but RX on both
+#else
     "MAIN\nONLY",       // TX and RX on main only
     "DUAL RX\nRESPOND", // Watch both and respond
     "CROSS\nBAND",      // TX on main, RX on secondary
@@ -273,6 +281,7 @@ const char gSubMenu_RXMode[][16] FW_ASSET =
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
     "FULL RX\nRESPOND", // Watch A, B and priority channels, then respond on the promoted channel
     "MAIN TX\nFULL RX"  // Watch all channels, but always transmit on the selected VFO
+#endif
 #endif
 };
 
@@ -727,6 +736,32 @@ uint8_t gCatLastPos[CAT_COUNT];   // derniere position du curseur item, par cate
 _Static_assert(CAT_ALL == CAT_SERVICE + 1, "Service must immediately precede All");
 _Static_assert(CAT_COUNT == CAT_ALL + 1, "All must remain the final category");
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+static const uint8_t gSlimCategories[] = {
+    CAT_CHANNELS, CAT_KEYS, CAT_POWER, CAT_DISPLAY, CAT_AUDIO, CAT_RADIO,
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    CAT_RAIL,
+#endif
+    CAT_GPS, CAT_SERVICE, CAT_ALL,
+};
+
+static uint8_t UI_MENU_SlimCategoryCount(void)
+{
+    return (uint8_t)(ARRAY_SIZE(gSlimCategories) - (gF_LOCK ? 0u : 1u));
+}
+
+uint8_t UI_MENU_GetCategoryAt(uint8_t position)
+{
+    for (uint8_t i = 0; i < ARRAY_SIZE(gSlimCategories); i++) {
+        const uint8_t cat = gSlimCategories[i];
+        if (cat == CAT_SERVICE && !gF_LOCK)
+            continue;
+        if (position-- == 0u)
+            return cat;
+    }
+    return CAT_ALL;
+}
+#else
 // Categorie a la position affichee. Quand Service est masque, All prend sa place.
 uint8_t UI_MENU_GetCategoryAt(uint8_t position)
 {
@@ -735,6 +770,7 @@ uint8_t UI_MENU_GetCategoryAt(uint8_t position)
 
     return position < CAT_COUNT ? position : CAT_ALL;
 }
+#endif
 
 // Nombre d'items presents (compiles) dans une categorie.
 uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
@@ -754,7 +790,11 @@ uint8_t UI_MENU_CategoryItemCount(uint8_t cat)
 // Construit l'ecran niveau categories. Service n'apparait que si gF_LOCK.
 void UI_MENU_BuildCategoryScreen(void)
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gMenuListCount = UI_MENU_SlimCategoryCount();
+#else
     gMenuListCount = CAT_COUNT - (gF_LOCK ? 0u : 1u);
+#endif
 }
 
 // Rendu de l'ecran des categories (niveau 1).
@@ -1033,9 +1073,13 @@ static void UI_MENU_DrawScanMixEditor(void)
         const uint8_t index = (uint8_t)((gScanMixEditorCursor + row +
                                         MR_CHANNELS_LIST) % MR_CHANNELS_LIST);
         const uint8_t line = (uint8_t)(3 + row);
+#ifdef ENABLE_RAIL_SLIM_MENU
+        const char *name = "";
+#else
         const char *name = gListName[index];
+#endif
 
-        if (IsEmptyName(name, sizeof(gListName[0])))
+        if (IsEmptyName(name, 4u))
             sprintf(text, "%02u", (unsigned)(index + 1));
         else
             sprintf(text, "%02u (%.3s)", (unsigned)(index + 1), name);
@@ -1660,6 +1704,9 @@ void UI_DisplayMenu(void)
             else if (gSubMenuSelection == 0 && m == MENU_LIST_CH)
                 strcpy(String, "OFF");
             else {
+#ifdef ENABLE_RAIL_SLIM_MENU
+                strcpy(String, "ALL");
+#else
                 const char *name = gListName[gSubMenuSelection - 1];
                 
                 // If first character is empty/invalid, display "N/A"
@@ -1667,6 +1714,7 @@ void UI_DisplayMenu(void)
                     sprintf(String, "%02u", gSubMenuSelection);
                 else
                     sprintf(String, "%02u (%.3s)", gSubMenuSelection, name);
+#endif
             }
             break;
             

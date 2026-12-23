@@ -22,7 +22,6 @@ target_sources(App INTERFACE
     app/app.c
     app/chFrScanner.c
     app/common.c
-    app/dtmf.c
     app/generic.c
     app/main.c
     app/menu.c
@@ -53,6 +52,12 @@ target_sources(App INTERFACE
     main.c
     external/printf/printf.c
 )
+
+# RailRadio slim build removes every DTMF feature (menus, side tone, PTT ID,
+# live decoder and key input); the file is not referenced in that build.
+if(NOT ENABLE_RAIL_SLIM_MENU)
+    target_sources(App INTERFACE app/dtmf.c)
+endif()
 
 
 macro(enable_feature feature)
@@ -246,6 +251,7 @@ if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS)
 endif()
 enable_feature(ENABLE_FEAT_F4HWN_RAL_GPS_PRI)
 enable_feature(ENABLE_FEAT_F4HWN_RAL_ASSETS)
+enable_feature(ENABLE_RAIL_SLIM_MENU)
 enable_feature(ENABLE_FEAT_F4HWN_RAILPUSH)
 if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS)
     target_sources(App INTERFACE app/rx_alert.c app/rx_event.c)

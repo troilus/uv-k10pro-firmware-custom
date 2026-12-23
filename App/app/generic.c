@@ -137,6 +137,9 @@ void GENERIC_Key_PTT(bool bKeyPressed)
         gRequestDisplayScreen = DISPLAY_MAIN;
 
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    goto start_tx;
+#else
     if (!gDTMF_InputMode && gDTMF_InputBox_Index == 0)
         goto start_tx;  // wasn't entering a DTMF code .. start TX'ing (maybe)
 
@@ -166,6 +169,7 @@ void GENERIC_Key_PTT(bool bKeyPressed)
     }
 
     DTMF_clear_input_box();
+#endif
 
 start_tx:
     // request start TX

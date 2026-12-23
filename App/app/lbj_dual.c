@@ -58,11 +58,6 @@
 #include "pa4_sampler.h"
 #endif
 
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
-#include "apps/app_config_proxy.h"
-#include "apps/app_overlay.h"
-#include "apps/aprs_profile.h"
-#endif
 #include "app/fm.h"
 #ifdef ENABLE_FEAT_F4HWN_RAL_GPS_PRI
 #include "app/gps.h"
@@ -190,7 +185,11 @@ typedef struct {
 static dem_t g_dm;
 
 /* ---- state ---- */
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define LBJ_HISTORY   3u          /* decoded reports kept for paging back     */
+#else
 #define LBJ_HISTORY   4u          /* decoded reports kept for paging back     */
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_LBJ_RAWPAGE
 /* The K5-style raw page keeps the last few *pages* as they came off the air,
@@ -1058,82 +1057,6 @@ static bool pos_digits(const uint8_t *dig, uint32_t *plat, uint32_t *plon){
     return true;
 }
 
-/* ---- the app fallbacks ----------------------------------------------------
- *
- * Only there when overlay apps are built in at all. The LBJ Edit store is the
- * very same record as the resident one, so it is only ever read here; the APRS
- * TX profile is the upstream beacon position. */
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
-
-_Static_assert(LBJ_POS_LEN <= APP_CONFIG_LOCAL_MAX,
-               "the LBJ Edit store must fit an app's own config area");
-
-static uint8_t pos_rev   = 0xFFu;  /* APP_SlotRevision() of the last sweep      */
-static uint8_t lbj_slot  = 0xFFu;  /* slot holding the LBJ Edit store, 0xFF none */
-static uint8_t aprs_slot = 0xFFu;  /* slot holding the APRS TX profile, 0xFF none */
-
-/* The primary position of the LBJ Edit store held by this slot. False when the
- * slot holds no store, one of another version, or no usable primary entry. */
-static bool pos_lbj_read(uint8_t slot, uint32_t *plat, uint32_t *plon){
-    uint8_t  rec[LBJ_POS_LEN];
-    uint32_t magic;
-
-    if (!APP_ReadSlotConfig(slot, rec, (uint16_t)sizeof rec))
-        return false;
-    memcpy(&magic, rec, sizeof magic);
-    if (magic != LBJ_POS_MAGIC || rec[LBJ_POS_VER] != LBJ_POS_VERSION)
-        return false;
-
-    const uint8_t primary = rec[LBJ_POS_PRIMARY];
-    if (primary >= LBJ_POS_SLOTS)
-        return false;                  /* the store is there, none chosen yet */
-    return pos_digits(rec + LBJ_POS_FIRST + (uint16_t)primary * LBJ_POS_DIGITS,
-                      plat, plon);
-}
-
-/* Read the APRS TX profile's hemisphere byte and 13 position digits out of one
- * slot. False when that slot does not hold the APRS TX profile. */
-static bool pos_slot_read(uint8_t slot, uint8_t *dig, uint8_t *hemi){
-    app_header_t h;
-    uint32_t     magic;
-
-    if (APP_ValidateSlot(slot, &h) != APP_OK)
-        return false;
-    if (h.asset_size < (uint16_t)(APRS_PROFILE_POS + APRS_POS_DIGITS))
-        return false;
-
-    const uint32_t base = APP_SLOT_BASE(slot) + APP_ASSET_OFFSET;
-    PY25Q16_ReadBuffer(base, &magic, sizeof magic);
-    if (magic != APRS_PROFILE_MAGIC)
-        return false;
-    PY25Q16_ReadBuffer(base + APRS_PROFILE_HEMI, hemi, 1u);
-    PY25Q16_ReadBuffer(base + APRS_PROFILE_POS, dig, APRS_POS_DIGITS);
-    return true;
-}
-
-/* One sweep over the slots: where the LBJ Edit store and the APRS TX profile
- * live, if either is installed at all. */
-static void pos_scan(void){
-    uint8_t dig[LBJ_POS_DIGITS], hemi, probe[4];
-
-    lbj_slot = aprs_slot = 0xFFu;
-    for (uint8_t s = 0; s < APP_SLOT_COUNT; s++){
-        uint32_t magic;
-        if (lbj_slot >= APP_SLOT_COUNT &&
-            APP_ReadSlotConfig(s, probe, (uint16_t)sizeof probe)){
-            memcpy(&magic, probe, sizeof magic);
-            if (magic == LBJ_POS_MAGIC)
-                lbj_slot = s;
-        }
-        if (aprs_slot >= APP_SLOT_COUNT && pos_slot_read(s, dig, &hemi))
-            aprs_slot = s;
-        if (lbj_slot < APP_SLOT_COUNT && aprs_slot < APP_SLOT_COUNT)
-            break;
-    }
-}
-
-#endif /* ENABLE_FEAT_F4HWN_OVERLAY_APPS */
-
 /* The receiver's position in 1e-4 degree units, or false when there is none.
  * The resident store comes first - it is the one the LBJ menu edits - and the
  * two app stores are what a radio that has one of them installed still reads. */
@@ -1158,24 +1081,6 @@ static bool pos_get(uint32_t *plat, uint32_t *plon){
     if (prim < LBJ_POS_SLOTS && LBJ_POS_Get(prim, dig) &&
         pos_digits(dig, plat, plon))
         return true;
-
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
-    if (pos_rev != APP_SlotRevision()){
-        /* An app was installed or erased: look for the two stores again. */
-        pos_rev = APP_SlotRevision();
-        pos_scan();
-    }
-
-    /* The position the user picked for this in the deprecated LBJ Edit app */
-    if (lbj_slot < APP_SLOT_COUNT && pos_lbj_read(lbj_slot, plat, plon))
-        return true;
-
-    /* Otherwise the beacon position APRS Edit keeps for APRS TX */
-    uint8_t hemi;
-    if (aprs_slot < APP_SLOT_COUNT && pos_slot_read(aprs_slot, dig, &hemi) &&
-        !(hemi & 3u) && pos_digits(dig, plat, plon))
-        return true;
-#endif
 
     return false;                      /* nothing to measure from: "--km" */
 }

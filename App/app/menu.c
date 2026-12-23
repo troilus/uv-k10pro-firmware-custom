@@ -25,7 +25,7 @@
     #include "app/fm.h"
 #endif
 #include "app/generic.h"
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+#if defined(ENABLE_FEAT_F4HWN_FULL_WATCH) || defined(ENABLE_RAIL_SLIM_MENU)
     #include "app/action.h"
 #endif
 #include "app/menu.h"
@@ -981,7 +981,15 @@ void MENU_AcceptSetting(void)
             break;
 
         case MENU_TDR:
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+#ifdef ENABLE_RAIL_SLIM_MENU
+            if (gSubMenuSelection != 0) {
+                gEeprom.DUAL_WATCH = gEeprom.TX_VFO + 1;
+                gEeprom.CROSS_BAND_RX_TX = gEeprom.TX_VFO + 1;
+            } else {
+                gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
+                gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+            }
+#elif defined(ENABLE_FEAT_F4HWN_FULL_WATCH)
             ACTION_SetRxMode(gSubMenuSelection);
 #else
             gEeprom.DUAL_WATCH = (gEeprom.TX_VFO + 1) * (gSubMenuSelection & 1);
@@ -1057,6 +1065,9 @@ void MENU_AcceptSetting(void)
 #endif
 
         case MENU_D_LIVE_DEC:
+#ifdef ENABLE_RAIL_SLIM_MENU
+            break;
+#else
             gSetting_live_DTMF_decoder = gSubMenuSelection;
             gDTMF_RX_live_timeout = 0;
             DTMF_clear_input_box_memory();
@@ -1065,6 +1076,7 @@ void MENU_AcceptSetting(void)
             gFlagReconfigureVfos     = true;
             gUpdateStatus            = true;
             break;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_LIST:
@@ -1189,6 +1201,10 @@ void MENU_AcceptSetting(void)
         case MENU_F2LONG:
         case MENU_MLONG:
             {
+#ifdef ENABLE_RAIL_SLIM_MENU
+                if (!ACTION_IsAvailable((uint8_t)gSubMenuSelection))
+                    return;
+#endif
                 uint8_t * fun[]= {
                     &gEeprom.KEY_1_SHORT_PRESS_ACTION,
                     &gEeprom.KEY_1_LONG_PRESS_ACTION,
@@ -1201,6 +1217,10 @@ void MENU_AcceptSetting(void)
 
         case MENU_F3SHRT:   // UV-K10 Pro blue side key
         case MENU_F3LONG:
+#ifdef ENABLE_RAIL_SLIM_MENU
+            if (!ACTION_IsAvailable((uint8_t)gSubMenuSelection))
+                return;
+#endif
             if (UI_MENU_GetCurrentMenuId() == MENU_F3SHRT)
                 gK10Key3ShortAction = gSubMenuSelection;
             else
@@ -1210,6 +1230,10 @@ void MENU_AcceptSetting(void)
 
         case MENU_BANDSHRT:
         case MENU_BANDLONG:
+#ifdef ENABLE_RAIL_SLIM_MENU
+            if (!ACTION_IsAvailable((uint8_t)gSubMenuSelection))
+                return;
+#endif
             if (UI_MENU_GetCurrentMenuId() == MENU_BANDSHRT)
                 gK10BandShortAction = gSubMenuSelection;
             else
@@ -1347,10 +1371,46 @@ void MENU_AcceptSetting(void)
     gRequestSaveSettings = true;
 }
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+static bool MENU_IsSideActionMenu(uint8_t menu_id)
+{
+    switch (menu_id) {
+        case MENU_F1SHRT:
+        case MENU_F1LONG:
+        case MENU_F2SHRT:
+        case MENU_F2LONG:
+        case MENU_MLONG:
+        case MENU_F3SHRT:
+        case MENU_F3LONG:
+        case MENU_BANDSHRT:
+        case MENU_BANDLONG:
+            return true;
+        default:
+            return false;
+    }
+}
+#endif
+
 static void MENU_ClampSelection(int8_t Direction)
 {
     int32_t Min;
     int32_t Max;
+
+#ifdef ENABLE_RAIL_SLIM_MENU
+    const uint8_t menu_id = UI_MENU_GetCurrentMenuId();
+    if (MENU_IsSideActionMenu(menu_id)) {
+        int32_t Selection = gSubMenuSelection;
+        for (uint8_t i = 0; i < ACTION_OPT_LEN; i++) {
+            Selection = NUMBER_AddWithWraparound(Selection, Direction, 0, ACTION_OPT_LEN - 1);
+            if (ACTION_IsAvailable((uint8_t)Selection)) {
+                gSubMenuSelection = Selection;
+                return;
+            }
+        }
+        gSubMenuSelection = ACTION_OPT_NONE;
+        return;
+    }
+#endif
 
     if (UI_MENU_GetCurrentMenuId() == MENU_S_LIST)
     {
@@ -1549,7 +1609,10 @@ void MENU_ShowCurrentSetting(void)
             break;
 
         case MENU_TDR:
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
+#ifdef ENABLE_RAIL_SLIM_MENU
+            gSubMenuSelection = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF ||
+                                 gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) ? 1 : 0;
+#elif defined(ENABLE_FEAT_F4HWN_FULL_WATCH)
             gSubMenuSelection = ACTION_GetRxMode();
 #else
             gSubMenuSelection = (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) + (gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF) * 2;
@@ -2702,6 +2765,7 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
     #endif
     {
         const int m = UI_MENU_GetCurrentMenuId();
+#ifndef ENABLE_RAIL_SLIM_MENU
         if ((m == MENU_R_CTCS || m == MENU_R_DCS) && gIsInSubMenu)
         {   // scan CTCSS or DCS to find the tone/code of the incoming signal
             if (!SCANNER_IsScanning())
@@ -2709,6 +2773,8 @@ static void MENU_Key_STAR(const bool bKeyPressed, const bool bKeyHeld)
             else
                 MENU_StopCssScan();
         }
+#endif
+        (void)m;
 
         gPttWasReleased = true;
         return;
