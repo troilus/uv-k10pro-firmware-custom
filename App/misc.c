@@ -329,6 +329,19 @@ uint8_t           gIsLocked = 0xFF;
     bool          gK5startup = true;
     bool          gBackLight = false;
     bool          gMute = false;
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    bool RX_IsDecodeChannel(void)
+    {
+        if (!gRxVfo)
+            return false;
+        const uint8_t m = gRxVfo->Modulation;
+        return m == MODULATION_LBJ
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+               || m == MODULATION_TDCS
+#endif
+               ;
+    }
+#endif
     uint8_t       gBacklightTimeOriginal;
     uint8_t       gBacklightBrightnessOld;
     uint8_t       gSquelchLevelOriginal = 10;

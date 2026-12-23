@@ -213,6 +213,59 @@ if(ENABLE_FEAT_F4HWN_GAME)
         target_sources(App INTERFACE app/breakout.c)
     endif()
 endif()
+# ---- RAILRADIO: resident LBJ / TDCS decoding on the shared PA4 sampler ----
+# Both modes use ENABLE_BYP_RAW_DEMODULATORS (their own RAW RX profile) and
+# are receive-only.  The log and QR modules are linked for the popup's shared
+# record types; their menus and keys stay out of the RailRadio build.
+enable_feature(ENABLE_FEAT_F4HWN_LBJ
+    app/lbj_dec.c
+    app/lbj_dual.c
+    app/lbj_log.c
+    app/lbj_pos.c
+    app/lbj_qr.c
+)
+if(ENABLE_FEAT_F4HWN_LBJ)
+    set_source_files_properties(app/lbj_qr.c PROPERTIES COMPILE_OPTIONS "-Os")
+    set_source_files_properties(app/lbj_dual.c PROPERTIES COMPILE_OPTIONS "-fexec-charset=GB2312")
+endif()
+enable_feature(ENABLE_FEAT_F4HWN_TDCS
+    app/tdcs_dual.c
+)
+if(ENABLE_FEAT_F4HWN_TDCS)
+    target_sources(App INTERFACE app/pa4_sampler.c)
+    set_source_files_properties(app/tdcs_dual.c PROPERTIES COMPILE_OPTIONS "-Os;-fexec-charset=GB2312")
+endif()
+enable_feature(ENABLE_FEAT_F4HWN_RAL_EXT_TABLES
+    app/lbj_tables.c
+)
+if(ENABLE_FEAT_F4HWN_RAL_EXT_TABLES)
+    target_compile_definitions(App INTERFACE ENABLE_LBJ_EXT_TABLES)
+endif()
+if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS)
+    target_compile_options(App INTERFACE -fexec-charset=GB2312)
+endif()
+enable_feature(ENABLE_FEAT_F4HWN_RAL_GPS_PRI)
+enable_feature(ENABLE_FEAT_F4HWN_RAL_ASSETS)
+enable_feature(ENABLE_FEAT_F4HWN_RAILPUSH)
+if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS)
+    target_sources(App INTERFACE app/rx_alert.c app/rx_event.c)
+endif()
+if(ENABLE_FEAT_F4HWN_LBJ AND NOT ENABLE_FEAT_F4HWN)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_LBJ requires ENABLE_FEAT_F4HWN.")
+endif()
+if(ENABLE_FEAT_F4HWN_TDCS AND NOT ENABLE_FEAT_F4HWN)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_TDCS requires ENABLE_FEAT_F4HWN.")
+endif()
+if(ENABLE_FEAT_F4HWN_LBJ AND NOT ENABLE_BYP_RAW_DEMODULATORS)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_LBJ requires ENABLE_BYP_RAW_DEMODULATORS.")
+endif()
+if(ENABLE_FEAT_F4HWN_TDCS AND NOT ENABLE_BYP_RAW_DEMODULATORS)
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_TDCS requires ENABLE_BYP_RAW_DEMODULATORS.")
+endif()
+if(ENABLE_FEAT_F4HWN_RAL_EXT_TABLES AND NOT (ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS))
+    message(FATAL_ERROR "ENABLE_FEAT_F4HWN_RAL_EXT_TABLES requires LBJ or TDCS.")
+endif()
+
 enable_feature(ENABLE_FEAT_F4HWN_OVERLAY_APPS
     apps/app_overlay.c
     apps/app_menu.c

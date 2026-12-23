@@ -315,6 +315,24 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gK10Key3ShortAction = (k3[0] < ACTION_OPT_LEN) ? k3[0] : ACTION_OPT_NONE;
         gK10Key3LongAction  = (k3[1] < ACTION_OPT_LEN) ? k3[1] : ACTION_OPT_NONE;
     }
+    {   // UV-K10 Pro BAND key, now configurable like F1/F2
+        uint8_t b[2];
+        PY25Q16_ReadBuffer(K10_BAND_ADDR, b, sizeof(b));
+        if (b[0] < ACTION_OPT_LEN && b[1] < ACTION_OPT_LEN) {
+            gK10BandShortAction = b[0];
+            gK10BandLongAction  = b[1];
+        } else {
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+            gK10BandShortAction = ACTION_OPT_MSG;
+#else
+            gK10BandShortAction = ACTION_OPT_BAND;
+#endif
+            gK10BandLongAction  = ACTION_OPT_BAND;
+        }
+    }
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    SETTINGS_FetchRal();
+#endif
     {   // UV-K10 Pro RGB backlight
         uint8_t rgb[4];
         PY25Q16_ReadBuffer(K10_RGB_ADDR, rgb, sizeof(rgb));
@@ -1009,6 +1027,56 @@ void SETTINGS_SaveFM(void)
 uint8_t gK10Key3ShortAction;
 uint8_t gK10Key3LongAction;
 uint8_t gK10KeypadMap;
+uint8_t gK10BandShortAction;
+uint8_t gK10BandLongAction;
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+uint8_t gRalPopupTime;
+uint8_t gRalAlert;
+uint8_t gRalMute;
+uint8_t gRalDedgan;
+uint8_t gRalNumFormat;
+uint8_t gRalRtFormat;
+uint8_t gRalLogEnable;
+
+void SETTINGS_FetchRal(void)
+{
+    uint8_t rec[8];
+    PY25Q16_ReadBuffer(RAL_SETTINGS_ADDR, rec, sizeof(rec));
+    if (rec[7] != RAL_SETTINGS_MAGIC) {
+        gRalPopupTime  = 3;                 /* 10 s */
+        gRalAlert      = 1;                 /* LED  */
+        gRalMute       = 0;
+        gRalDedgan     = 123;               /* maximum decode gain */
+        gRalNumFormat  = 0;                 /* FULL */
+        gRalRtFormat   = 0;                 /* route characters */
+        gRalLogEnable  = 0;
+        return;
+    }
+    gRalPopupTime = (rec[0] < 5) ? rec[0] : 3;
+    gRalAlert     = rec[1] & 3u;
+    gRalMute      = rec[2] & 1u;
+    gRalDedgan    = (rec[3] <= 123u) ? rec[3] : 123u;
+    gRalNumFormat = (rec[4] < 2) ? rec[4] : 0;
+    gRalRtFormat  = (rec[5] < 2) ? rec[5] : 0;
+    gRalLogEnable = (rec[6] < 2) ? rec[6] : 0;
+}
+
+void SETTINGS_SaveRal(void)
+{
+    const uint8_t rec[8] = {
+        gRalPopupTime, gRalAlert, gRalMute, gRalDedgan,
+        gRalNumFormat, gRalRtFormat, gRalLogEnable, RAL_SETTINGS_MAGIC
+    };
+    PY25Q16_WriteBuffer(RAL_SETTINGS_ADDR, rec, sizeof(rec), false);
+}
+#endif
+
+void SETTINGS_K10SaveBand(void)
+{
+    const uint8_t b[2] = { gK10BandShortAction, gK10BandLongAction };
+    PY25Q16_WriteBuffer(K10_BAND_ADDR, b, sizeof(b), false);
+}
 
 void SETTINGS_K10SaveKey3(void)
 {

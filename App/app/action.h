@@ -67,5 +67,10 @@ bool ACTION_PickerProcessKey(KEY_Code_t key, bool isPressed, bool isHeld);
 #endif
 bool ACTION_IsAvailable(uint8_t action);
 void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+void ACTION_Msg(void);
+bool ACTION_IsMsgKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
+#endif
+void ACTION_Band(void);
 
 #endif

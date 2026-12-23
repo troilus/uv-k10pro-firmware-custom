@@ -41,6 +41,15 @@
 #include "app/generic.h"
 #include "app/main.h"
 #include "app/menu.h"
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+#include "app/lbj_dual.h"
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+#include "app/tdcs_dual.h"
+#endif
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+#include "app/rx_alert.h"
+#endif
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
     #include "app/rxtx_log.h"
 #endif
@@ -807,6 +816,12 @@ void APP_StartListening(FUNCTION_Type_t function)
 
     AUDIO_AudioPathOn();
     gEnableSpeaker = true;
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+    if (RX_Alert_Muted(function)) {
+        AUDIO_AudioPathOff();
+        gEnableSpeaker = false;
+    }
+#endif
 
     if (gSetting_backlight_on_tx_rx & BACKLIGHT_ON_TR_RX) {
         BACKLIGHT_TurnOn();
@@ -1736,6 +1751,12 @@ void APP_Update(void)
 #ifdef ENABLE_FEAT_F4HWN_BEAM
         && !gBeamActive
 #endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        && !LBJ_Active()
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+        && !TDCS_Active()
+#endif
 #ifdef ENABLE_VOICE
         && gVoiceWriteIndex == 0
 #endif
@@ -2076,6 +2097,16 @@ void APP_TimeSlice10ms(void)
 
     if (gCurrentFunction != FUNCTION_POWER_SAVE || !gRxIdleMode)
         CheckRadioInterrupts();
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    LBJ_Tick();
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    TDCS_Tick();
+#endif
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+    RX_Alert_Tick();
+#endif
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     if (gActionPickerKey != 0 && FUNCTION_IsRx()) {
         gActionPickerKey = 0;
@@ -2669,6 +2700,32 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             gBeepToPlay = BEEP_NONE;
             return;
         }
+    }
+#endif
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+    if (ACTION_IsMsgKey(Key, bKeyPressed, bKeyHeld))
+    {
+        if (bKeyHeld == bKeyPressed)
+            ACTION_Msg();
+        BACKLIGHT_TurnOn();
+        return;
+    }
+#endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    if (LBJ_HandleKey((uint8_t)Key, bKeyPressed, bKeyHeld))
+    {
+        BACKLIGHT_TurnOn();
+        gBeepToPlay = BEEP_NONE;
+        return;
+    }
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    if (TDCS_HandleKey((uint8_t)Key, bKeyPressed, bKeyHeld))
+    {
+        BACKLIGHT_TurnOn();
+        gBeepToPlay = BEEP_NONE;
+        return;
     }
 #endif
 

@@ -81,6 +81,12 @@ typedef enum {
     MODULATION_BYP,
     MODULATION_RAW,
 #endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    MODULATION_LBJ,
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    MODULATION_TDCS,
+#endif
 
     MODULATION_UKNOWN
 } ModulationMode_t;

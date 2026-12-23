@@ -62,6 +62,8 @@
     MENU_ITEM("F2Long",      MENU_F2LONG        )
     MENU_ITEM("F3Shrt",      MENU_F3SHRT        ) // UV-K10 Pro blue side key
     MENU_ITEM("F3Long",      MENU_F3LONG        )
+    MENU_ITEM("BndSht",      MENU_BANDSHRT      ) // UV-K10 Pro BAND key, short
+    MENU_ITEM("BndLng",      MENU_BANDLONG      ) // UV-K10 Pro BAND key, long
     MENU_ITEM("M Long",      MENU_MLONG         )
 
     MENU_ITEM("KeyLck",      MENU_AUTOLK        ) // was "AUTOLk"
@@ -134,6 +136,15 @@
     MENU_ITEM("SetVol",      MENU_SET_VOL       )
 #endif
     MENU_ITEM("SetKey",      MENU_SET_KEY       ) // RescueOps key, N/A without it
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    MENU_ITEM("RALPOP",      MENU_RALPOP        ) // LBJ/TDCS popup timeout
+    MENU_ITEM("RALALT",      MENU_RALALT        ) // LED / sound / both
+    MENU_ITEM("RALMUT",      MENU_RALMUT        ) // mute speaker while receiving
+    MENU_ITEM("DEDGAN",      MENU_DEDGAN        ) // PA4 decode gain
+    MENU_ITEM("LBJPRI",      MENU_LBJPRI        ) // GPS / A / B / C
+    MENU_ITEM("RALLAT",      MENU_RALLAT        ) // A/B/C latitude
+    MENU_ITEM("RALLON",      MENU_RALLON        ) // A/B/C longitude
+#endif
 #ifdef ENABLE_NOAA
     MENU_ITEM("SetNWR",      MENU_NOAA_S    )
 #endif

@@ -194,6 +194,19 @@ enum
     // RX/TX logging on/off. Appended to keep existing ids stable.
     MENU_RF_LOG,
 #endif
+    // BAND key actions, configurable like F1/F2. Appended.
+    MENU_BANDSHRT,
+    MENU_BANDLONG,
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    // RailRadio resident settings. Appended.
+    MENU_RALPOP,
+    MENU_RALALT,
+    MENU_RALMUT,
+    MENU_DEDGAN,
+    MENU_LBJPRI,
+    MENU_RALLAT,
+    MENU_RALLON,
+#endif
 };
 
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
@@ -207,6 +220,9 @@ enum {
     CAT_TIMERS,
     CAT_AUDIO,
     CAT_RADIO,
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    CAT_RAIL,
+#endif
     CAT_DTMF,
     CAT_GPS,
     CAT_SERVICE,   // menu cache : n'apparait que si gF_LOCK
@@ -236,6 +252,11 @@ extern const char            gSubMenu_TXP[8][6];
 extern const char            gSubMenu_SFT_D[3][4];
 extern const char            gSubMenu_W_N[2][7];
 extern const char            gSubMenu_OFF_ON[2][4];
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+extern const char            gSubMenu_RAL_POP[5][4];
+extern const char            gSubMenu_RAL_ALT[4][6];
+extern const char            gSubMenu_LBJ_PRI[4][4];
+#endif
 extern const char*                  gSubMenu_NA;
 extern const char* const            gSubMenu_TOT[11];
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH

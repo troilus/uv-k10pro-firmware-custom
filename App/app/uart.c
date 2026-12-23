@@ -66,6 +66,10 @@
     #include "driver/py25q16.h"
 #endif
 
+#ifdef ENABLE_FEAT_F4HWN_RAL_ASSETS
+#include "driver/py25q16.h"
+#endif
+
 #if defined(ENABLE_OVERLAY)
     #include "sram-overlay.h"
 #endif
@@ -902,6 +906,22 @@ bool UART_IsCommandAvailable(uint32_t Port)
 /* Timestamp latched by the device-info handshake (0x0514) for this port. Slot
  * writes/erases require it to match, like the EEPROM write command (CMD_051D). */
 static uint32_t mb_port_timestamp(uint32_t Port)
+{
+#if defined(ENABLE_UART)
+    if (Port == UART_PORT_UART)
+        return UART_Timestamp;
+#endif
+#if defined(ENABLE_USB)
+    if (Port == UART_PORT_VCP)
+        return VCP_Timestamp;
+#endif
+    (void)Port;
+    return 0;
+}
+#endif
+
+#ifdef ENABLE_FEAT_F4HWN_RAL_ASSETS
+static uint32_t ral_port_timestamp(uint32_t Port)
 {
 #if defined(ENABLE_UART)
     if (Port == UART_PORT_UART)
@@ -1996,6 +2016,127 @@ void UART_HandleCommand(uint32_t Port)
             Reply.Offset = offset;
             Reply.Size = status == MB_OK ? len : 0u;
             Reply.Status = status;
+            SendReply(Port, &Reply, sizeof(Reply.Header) + Reply.Header.Size);
+            break;
+        }
+#endif
+
+#ifdef ENABLE_FEAT_F4HWN_RAL_ASSETS
+        // ---- RailRadio external assets: fonts / train tables at 0x160000 ----
+        // 0x0742 info; 0x0744 erase sector; 0x0746 write chunk; 0x0748 read.
+        // Only the 0x160000..0x1FFFFF region is reachable.
+        case 0x0742:
+        {
+            struct __attribute__((packed)) {
+                Header_t Header;
+                uint32_t Base;
+                uint32_t Size;
+                uint16_t SectorSize;
+                uint16_t Chunk;
+            } Reply;
+            Reply.Header.ID   = 0x0743;
+            Reply.Header.Size = 12;
+            Reply.Base        = 0x00160000u;
+            Reply.Size        = 0x000A0000u;
+            Reply.SectorSize  = 0x1000u;
+            Reply.Chunk       = 128u;
+            SendReply(Port, &Reply, sizeof(Reply));
+            break;
+        }
+        case 0x0744:
+        {
+            if (pUART_Command->Header.Size != 8u) break;
+            const uint32_t off = (uint32_t)pUART_Command->Data[0]
+                               | ((uint32_t)pUART_Command->Data[1] << 8)
+                               | ((uint32_t)pUART_Command->Data[2] << 16)
+                               | ((uint32_t)pUART_Command->Data[3] << 24);
+            const uint32_t ts  = (uint32_t)pUART_Command->Data[4]
+                               | ((uint32_t)pUART_Command->Data[5] << 8)
+                               | ((uint32_t)pUART_Command->Data[6] << 16)
+                               | ((uint32_t)pUART_Command->Data[7] << 24);
+            uint8_t status = 0;
+            if (ts != ral_port_timestamp(Port))
+                status = 1;
+            else if ((off & 0xFFFu) != 0u || off >= 0x000A0000u)
+                status = 2;
+            else
+                PY25Q16_SectorErasePhysical(0x00160000u + off);
+            struct __attribute__((packed)) {
+                Header_t Header;
+                uint32_t Offset;
+                uint8_t  Status;
+            } Reply;
+            Reply.Header.ID   = 0x0745;
+            Reply.Header.Size = 5;
+            Reply.Offset      = off;
+            Reply.Status      = status;
+            SendReply(Port, &Reply, sizeof(Reply));
+            break;
+        }
+        case 0x0746:
+        {
+            if (pUART_Command->Header.Size < 10u) break;
+            const uint32_t off = (uint32_t)pUART_Command->Data[0]
+                               | ((uint32_t)pUART_Command->Data[1] << 8)
+                               | ((uint32_t)pUART_Command->Data[2] << 16)
+                               | ((uint32_t)pUART_Command->Data[3] << 24);
+            const uint16_t len = (uint16_t)(pUART_Command->Data[4]
+                               | ((uint16_t)pUART_Command->Data[5] << 8));
+            const uint32_t ts  = (uint32_t)pUART_Command->Data[6]
+                               | ((uint32_t)pUART_Command->Data[7] << 8)
+                               | ((uint32_t)pUART_Command->Data[8] << 16)
+                               | ((uint32_t)pUART_Command->Data[9] << 24);
+            uint8_t status = 0;
+            if (ts != ral_port_timestamp(Port))
+                status = 1;
+            else if (len == 0u || len > 128u ||
+                     (uint32_t)len > pUART_Command->Header.Size - 10u ||
+                     off >= 0x000A0000u || (uint32_t)len > 0x000A0000u - off)
+                status = 2;
+            else
+                PY25Q16_WriteBufferPhysical(0x00160000u + off,
+                                            &pUART_Command->Data[10], len);
+            struct __attribute__((packed)) {
+                Header_t Header;
+                uint32_t Offset;
+                uint16_t Size;
+                uint8_t  Status;
+            } Reply;
+            Reply.Header.ID   = 0x0747;
+            Reply.Header.Size = 7;
+            Reply.Offset      = off;
+            Reply.Size        = len;
+            Reply.Status      = status;
+            SendReply(Port, &Reply, sizeof(Reply));
+            break;
+        }
+        case 0x0748:
+        {
+            if (pUART_Command->Header.Size != 6u) break;
+            const uint32_t off = (uint32_t)pUART_Command->Data[0]
+                               | ((uint32_t)pUART_Command->Data[1] << 8)
+                               | ((uint32_t)pUART_Command->Data[2] << 16)
+                               | ((uint32_t)pUART_Command->Data[3] << 24);
+            const uint16_t len = (uint16_t)(pUART_Command->Data[4]
+                               | ((uint16_t)pUART_Command->Data[5] << 8));
+            struct __attribute__((packed)) {
+                Header_t Header;
+                uint32_t Offset;
+                uint16_t Size;
+                uint8_t  Status;
+                uint8_t  Data[128];
+            } Reply;
+            uint8_t status = 0;
+            if (len == 0u || len > 128u ||
+                off >= 0x000A0000u || (uint32_t)len > 0x000A0000u - off)
+                status = 2;
+            else
+                PY25Q16_ReadBufferPhysical(0x00160000u + off, Reply.Data, len);
+            Reply.Header.ID   = 0x0749;
+            Reply.Header.Size = 7u + (status == 0 ? len : 0u);
+            Reply.Offset      = off;
+            Reply.Size        = status == 0 ? len : 0u;
+            Reply.Status      = status;
             SendReply(Port, &Reply, sizeof(Reply.Header) + Reply.Header.Size);
             break;
         }

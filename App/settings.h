@@ -147,9 +147,16 @@ enum ACTION_OPT_t {
     ACTION_OPT_GPS            = 24,   // UV-K10 Pro GNSS on/off
     ACTION_OPT_GPS_INFO       = 25,   // UV-K10 Pro GNSS screen
     ACTION_OPT_APRS           = 26,   // resident background APRS (Bell 202) RX
+    ACTION_OPT_MSG            = 27,   // RailRadio: LBJ <-> TDCS decode windows
+    ACTION_OPT_BAND           = 28,   // UV-K10 Pro BAND key, now configurable
 
-    ACTION_OPT_LEN            = 27
+    ACTION_OPT_LEN            = 29
 };
+
+/* RailRadio announcement bits: LED, pager sound, or both. */
+#define ALERT_LED       1
+#define ALERT_SOUND     2
+#define ALERT_SOUND_LED 3
 
 #ifdef ENABLE_VOICE
     enum VOICE_Prompt_t
@@ -368,6 +375,29 @@ void SETTINGS_UpdateChannel(uint16_t channel, const VFO_Info_t *pVFO, bool keep)
 extern uint8_t gK10Key3ShortAction;
 extern uint8_t gK10Key3LongAction;
 void SETTINGS_K10SaveKey3(void);
+
+// UV-K10 Pro BAND key actions (short/long), at 0xA19C..0xA19D. Default short
+// is MSGBOX in a RailRadio build, long keeps the original band switch.
+#define K10_BAND_ADDR 0x00A19Cu
+extern uint8_t gK10BandShortAction;
+extern uint8_t gK10BandLongAction;
+void SETTINGS_K10SaveBand(void);
+
+// RailRadio resident settings, at 0xA1E0..0xA1E7. Kept outside gEeprom so
+// the overlay-app ABI (when enabled in another build) keeps its layout.
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+#define RAL_SETTINGS_ADDR 0x00A1E0u
+#define RAL_SETTINGS_MAGIC 0x52u
+extern uint8_t gRalPopupTime;
+extern uint8_t gRalAlert;
+extern uint8_t gRalMute;
+extern uint8_t gRalDedgan;
+extern uint8_t gRalNumFormat;
+extern uint8_t gRalRtFormat;
+extern uint8_t gRalLogEnable;
+void SETTINGS_FetchRal(void);
+void SETTINGS_SaveRal(void);
+#endif
 
 // UV-K10 Pro RGB backlight: R, G, B and a format marker at 0xA182..0xA185.
 // Kept outside gEeprom so overlay ABI/layout remains unchanged.

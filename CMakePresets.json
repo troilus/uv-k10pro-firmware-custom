@@ -179,6 +179,35 @@
                 "EDITION_STRING": "Fusion",
                 "TARGET": "f4hwn.fusion"
             }
+        },
+        {
+            "name": "RailRadio",
+            "inherits": "Fusion",
+            "cacheVariables": {
+                "ENABLE_FEAT_F4HWN_OVERLAY_APPS": false,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT": false,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG": false,
+                "ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY": false,
+                "ENABLE_FEAT_F4HWN_OVERLAY_BEAM": false,
+                "ENABLE_FEAT_F4HWN_OVERLAY_INFO": false,
+                "ENABLE_STACK_PROBE": false,
+                "ENABLE_FEAT_F4HWN_SPECTRUM": false,
+                "ENABLE_FEAT_F4HWN_APRS": false,
+                "ENABLE_FEAT_F4HWN_LBJ": true,
+                "ENABLE_FEAT_F4HWN_TDCS": true,
+                "ENABLE_FEAT_F4HWN_RAL_EXT_TABLES": true,
+                "ENABLE_FEAT_F4HWN_RAL_GPS_PRI": true,
+                "ENABLE_FEAT_F4HWN_RAL_ASSETS": true,
+                "ENABLE_FEAT_F4HWN_RAL_LOG": false,
+                "ENABLE_FEAT_F4HWN_RAL_QR": false,
+                "ENABLE_FEAT_F4HWN_RAL_APRS": false,
+                "ENABLE_FEAT_F4HWN_RAILPUSH": false,
+                "ENABLE_FEAT_F4HWN_EXT_FLASH_RW": false,
+                "ENABLE_BYP_RAW_DEMODULATORS": true,
+                "VERSION_STRING_2": "v0.0.1",
+                "EDITION_STRING": "RailRadio",
+                "TARGET": "f4hwn.railradio"
+            }
         }
     ],
     "buildPresets": [
@@ -189,6 +218,10 @@
         {
             "name": "Fusion",
             "configurePreset": "Fusion"
+        },
+        {
+            "name": "RailRadio",
+            "configurePreset": "RailRadio"
         }
     ]
 }

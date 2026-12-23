@@ -30,13 +30,14 @@ void PY25Q16_SectorErase(uint32_t Address);
  * Addresses in the shared region are returned unchanged. */
 uint32_t PY25Q16_MapAddress(uint32_t Address);
 
-#if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_FEAT_F4HWN_MULTIBOOT)
+#if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_FEAT_F4HWN_MULTIBOOT) || \
+    defined(ENABLE_FEAT_F4HWN_RAL_ASSETS)
 /* Raw read by physical address, bypassing the active config-bank mapping. */
 void PY25Q16_ReadBufferPhysical(uint32_t Address, void *pBuffer, uint32_t Size);
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_AIRCOPY_FLASH) || \
-    defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+    defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_FEAT_F4HWN_RAL_ASSETS)
 /* Full external-flash access by TRUE physical address, bypassing the active
  * config-bank mapping (BankMap) and the sector cache. Backs the host
  * dump/restore UART commands and the overlay flash service, so the whole chip

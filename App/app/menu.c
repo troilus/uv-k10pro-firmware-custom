@@ -30,6 +30,11 @@
 #endif
 #include "app/menu.h"
 #include "app/scanner.h"
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+#include "app/lbj_pos.h"
+static uint8_t gRalPosEditDig[7];
+static uint8_t gRalPosEditLen;
+#endif
 #include "audio.h"
 #include "board.h"
 #include "driver/backlight.h"
@@ -644,9 +649,37 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
         case MENU_MLONG:
         case MENU_F3SHRT:
         case MENU_F3LONG:
+        case MENU_BANDSHRT:
+        case MENU_BANDLONG:
             //*pMin = 0;
             *pMax = SIDEFUNCTION_COUNT - 1;
             break;
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        case MENU_RALPOP:
+            *pMax = ARRAY_SIZE(gSubMenu_RAL_POP) - 1;
+            break;
+        case MENU_RALALT:
+            *pMax = ARRAY_SIZE(gSubMenu_RAL_ALT) - 1;
+            break;
+        case MENU_RALMUT:
+            *pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
+            break;
+        case MENU_DEDGAN:
+            *pMin = 0;
+            *pMax = 123;
+            break;
+        case MENU_LBJPRI:
+            *pMax = ARRAY_SIZE(gSubMenu_LBJ_PRI) - 1;
+            break;
+        case MENU_RALLAT:
+            *pMin = 0;
+            *pMax = 999999;
+            break;
+        case MENU_RALLON:
+            *pMin = 0;
+            *pMax = 9999999;
+            break;
+#endif
 
         case MENU_GPS:
         case MENU_GPS_DST:
@@ -1175,6 +1208,61 @@ void MENU_AcceptSetting(void)
             SETTINGS_K10SaveKey3();
             break;
 
+        case MENU_BANDSHRT:
+        case MENU_BANDLONG:
+            if (UI_MENU_GetCurrentMenuId() == MENU_BANDSHRT)
+                gK10BandShortAction = gSubMenuSelection;
+            else
+                gK10BandLongAction  = gSubMenuSelection;
+            SETTINGS_K10SaveBand();
+            break;
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        case MENU_RALPOP:
+            gRalPopupTime = (uint8_t)gSubMenuSelection;
+            SETTINGS_SaveRal();
+            break;
+        case MENU_RALALT:
+            gRalAlert = (uint8_t)gSubMenuSelection;
+            SETTINGS_SaveRal();
+            break;
+        case MENU_RALMUT:
+            gRalMute = (uint8_t)gSubMenuSelection;
+            SETTINGS_SaveRal();
+            break;
+        case MENU_DEDGAN:
+            gRalDedgan = (uint8_t)gSubMenuSelection;
+            SETTINGS_SaveRal();
+            BK4819_SetRxAudioGain();
+            break;
+        case MENU_LBJPRI:
+        {
+            const uint8_t pri = gSubMenuSelection;
+            LBJ_POS_SetPrimary(pri == 0 ? LBJ_POS_GPS
+                              : pri == 1 ? 0
+                              : pri == 2 ? 1
+                              : 2);
+            break;
+        }
+        case MENU_RALLAT:
+        case MENU_RALLON:
+        {
+            const bool lon = UI_MENU_GetCurrentMenuId() == MENU_RALLON;
+            const uint8_t need = lon ? 7u : 6u;
+            const uint8_t prim = LBJ_POS_Primary();
+            uint8_t dig[7];
+            if (prim >= LBJ_POS_SLOTS || gRalPosEditLen != need) {
+                gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+                break;
+            }
+            memcpy(dig, gRalPosEditDig, need);
+            gRalPosEditLen = 0;
+            if (lon ? !LBJ_POS_SetLon(prim, dig) : !LBJ_POS_SetLat(prim, dig))
+                gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+            break;
+        }
+#endif
+
 #ifdef ENABLE_FEAT_K10_GPS
         case MENU_GPS:
             GPS_SetEnabled(gSubMenuSelection != 0);
@@ -1624,6 +1712,55 @@ void MENU_ShowCurrentSetting(void)
             break;
         }
 
+        case MENU_BANDSHRT:
+        case MENU_BANDLONG:
+        {
+            const uint8_t id = (UI_MENU_GetCurrentMenuId() == MENU_BANDSHRT)
+                             ? gK10BandShortAction : gK10BandLongAction;
+            gSubMenuSelection = id < ACTION_OPT_LEN ? id : ACTION_OPT_NONE;
+            break;
+        }
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        case MENU_RALPOP:
+            gSubMenuSelection = gRalPopupTime;
+            break;
+        case MENU_RALALT:
+            gSubMenuSelection = gRalAlert;
+            break;
+        case MENU_RALMUT:
+            gSubMenuSelection = gRalMute;
+            break;
+        case MENU_DEDGAN:
+            gSubMenuSelection = gRalDedgan;
+            break;
+        case MENU_LBJPRI:
+        {
+            const uint8_t pri = LBJ_POS_Primary();
+            gSubMenuSelection = (pri == LBJ_POS_GPS) ? 0
+                              : (pri < 3u) ? (int32_t)(pri + 1u)
+                              : 0;
+            break;
+        }
+        case MENU_RALLAT:
+        case MENU_RALLON:
+        {
+            const bool lon = UI_MENU_GetCurrentMenuId() == MENU_RALLON;
+            const uint8_t prim = LBJ_POS_Primary();
+            uint8_t dig[LBJ_POS_DIGITS];
+            uint32_t v = 0;
+            gRalPosEditLen = 0;
+            if (prim < LBJ_POS_SLOTS && LBJ_POS_Get(prim, dig)) {
+                const uint8_t first = lon ? 6u : 0u;
+                const uint8_t n = lon ? 7u : 6u;
+                for (uint8_t i = 0; i < n; i++)
+                    v = v * 10u + ((dig[first + i] <= 9u) ? dig[first + i] : 0u);
+            }
+            gSubMenuSelection = (int32_t)v;
+            break;
+        }
+#endif
+
 #ifdef ENABLE_FEAT_K10_GPS
         case MENU_GPS:
             gSubMenuSelection = gGps.enabled;
@@ -1958,6 +2095,35 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
     const int m = UI_MENU_GetCurrentMenuId();
 
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    if (m == MENU_RALLAT || m == MENU_RALLON)
+    {
+        const uint8_t need = (m == MENU_RALLON) ? 7u : 6u;
+        uint8_t dig[7];
+
+        if (gInputBoxIndex > need)
+            gInputBoxIndex = need;
+        if (gInputBoxIndex < need) {
+            gRalPosEditLen = 0;
+            return;
+        }
+
+        const char *ascii = INPUTBOX_GetAscii();
+        for (uint8_t i = 0; i < need; i++)
+            dig[i] = (uint8_t)(ascii[i] - '0');
+
+        if (need == 7u ? !LBJ_POS_LonOk(dig) : !LBJ_POS_LatOk(dig)) {
+            gRalPosEditLen = 0;
+            gInputBoxIndex = 0;
+            gBeepToPlay    = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        } else {
+            memcpy(gRalPosEditDig, dig, need);
+            gRalPosEditLen = need;
+        }
+        return;
+    }
+#endif
+
     if (m == MENU_SET_RGB && gRgbMenuEditorActive)
     {
         // Direct entry uses three digits (000..255), matching the 0..255 scale.
@@ -2149,7 +2315,13 @@ Skip:
     {
         if (gIsInSubMenu)
         {
-            if (gInputBoxIndex == 0 || UI_MENU_GetCurrentMenuId() != MENU_OFFSET)
+            if (gInputBoxIndex == 0 ||
+                (UI_MENU_GetCurrentMenuId() != MENU_OFFSET
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+                 && UI_MENU_GetCurrentMenuId() != MENU_RALLAT
+                 && UI_MENU_GetCurrentMenuId() != MENU_RALLON
+#endif
+                ))
             {
                 goto Skip;
             }
@@ -2160,6 +2332,9 @@ Skip:
                 BACKLIGHT_TurnOn();
 
                 gInputBox[--gInputBoxIndex] = 10;
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+                gRalPosEditLen = 0;
+#endif
                 gRequestDisplayScreen = DISPLAY_MENU;
             }
 

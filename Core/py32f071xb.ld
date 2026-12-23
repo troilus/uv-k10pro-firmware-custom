@@ -71,7 +71,7 @@ _Min_Stack_Size = 0x400; /* required amount of stack */
  * Worst cases from the static audit of the firmware and every overlay app, all
  * interrupts nested (December 2026): 4336 B in an app that leaves APRS RX off
  * (AF Spectro), 2388 B while APRS RX runs (APRS RX). */
-_Stack_Floor_App = 0x1280;  /* 4 KiB + 640: APRS RX off, down to __aprs_shared_start */
+_Stack_Floor_App = DEFINED(__rail_lean) ? 0x0A80 : 0x1280;  /* lean RailRadio build has no overlay apps */
 _Stack_Floor_Rx  = 0x0A80;  /* 2 KiB + 640: APRS RX on, down to _ebss                */
 
 /* Specify the memory areas */

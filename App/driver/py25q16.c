@@ -362,7 +362,8 @@ void PY25Q16_ReadBuffer(uint32_t Address, void *pBuffer, uint32_t Size)
     ReadBufferRaw(BankMap(Address), pBuffer, Size, CMD_READ);
 }
 
-#if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_FEAT_F4HWN_MULTIBOOT)
+#if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_FEAT_F4HWN_MULTIBOOT) || \
+    defined(ENABLE_FEAT_F4HWN_RAL_ASSETS)
 // Raw physical read bypassing the active config-bank mapping (BankMap).
 void PY25Q16_ReadBufferPhysical(uint32_t Address, void *pBuffer, uint32_t Size)
 {
@@ -372,7 +373,7 @@ void PY25Q16_ReadBufferPhysical(uint32_t Address, void *pBuffer, uint32_t Size)
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_EXT_FLASH_RW) || defined(ENABLE_AIRCOPY_FLASH) || \
-    defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+    defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) || defined(ENABLE_FEAT_F4HWN_RAL_ASSETS)
 // Raw physical erase/program backing the host dump/restore UART commands.
 // Every mutation drops the sector cache so the normal logical write path can
 // never trust stale data afterwards.

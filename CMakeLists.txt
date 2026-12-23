@@ -155,6 +155,12 @@ if(ENABLE_NO_HEAP)
     target_link_options(${EXE_NAME} PRIVATE "-Wl,--defsym=__min_heap_size=0")
 endif()
 
+# A lean build without overlay apps and resident APRS does not need the
+# 4.7 KiB overlay-app stack reserve; the normal 2.7 KiB floor is enough.
+if(NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS AND NOT ENABLE_FEAT_F4HWN_APRS)
+    target_link_options(${EXE_NAME} PRIVATE "-Wl,--defsym=__rail_lean=1")
+endif()
+
 # Firmware assets: the GNU build-id (MD5 of the linked output) ties the asset
 # pack to this exact build. The linker script keeps the note in FLASH.
 if(ENABLE_FEAT_F4HWN_FW_ASSETS)

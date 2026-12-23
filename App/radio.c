@@ -24,6 +24,12 @@
 #ifdef ENABLE_FEAT_F4HWN_APRS
     #include "app/aprs.h"
 #endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    #include "app/lbj_dual.h"
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    #include "app/tdcs_dual.h"
+#endif
 #include "app/dtmf.h"
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
     #include "app/rxtx_log.h"
@@ -98,7 +104,13 @@ const char gModulationStr[MODULATION_UKNOWN][4] = {
 
 #ifdef ENABLE_BYP_RAW_DEMODULATORS
     [MODULATION_BYP]="BYP",
-    [MODULATION_RAW]="RAW"
+    [MODULATION_RAW]="RAW",
+#endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    [MODULATION_LBJ]="LBJ",
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    [MODULATION_TDCS]="TDC",
 #endif
 };
 
@@ -973,6 +985,27 @@ void RADIO_SetupRegisters(bool switchToForeground)
     // Keep the demodulator in sync when retuning without entering RX audio.
     RADIO_SetModulation(gRxVfo->Modulation);
 
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+    if (
+    #ifdef ENABLE_FEAT_F4HWN_LBJ
+        gRxVfo->Modulation == MODULATION_LBJ
+    #endif
+    #if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+        ||
+    #endif
+    #ifdef ENABLE_FEAT_F4HWN_TDCS
+        gRxVfo->Modulation == MODULATION_TDCS
+    #endif
+    )
+    {
+        /* Both decoders tap the discriminator on PA4.  The real signals are
+         * about 10 kHz wide, and the calibrated squelch thresholds assume the
+         * 25 kHz weak-signal-wide filter. */
+        BK4819_WriteRegister(BK4819_REG_43, 0x3628u);
+        BK4819_WriteRegister(BK4819_REG_3D, 0x2AAB);
+    }
+#endif
+
     BK4819_SetupSquelch(
         gRxVfo->SquelchOpenRSSIThresh,    gRxVfo->SquelchCloseRSSIThresh,
         gRxVfo->SquelchOpenNoiseThresh,   gRxVfo->SquelchCloseNoiseThresh,
@@ -1221,8 +1254,18 @@ bool RADIO_IsRxCompanderOn(const VFO_Info_t *pInfo)
 
 void RADIO_SetModulation(ModulationMode_t modulation)
 {
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    LBJ_StopSampler();
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    TDCS_StopSampler();
+#endif
     #ifdef ENABLE_BYP_RAW_DEMODULATORS
-    if (modulation == MODULATION_BYP || modulation == MODULATION_RAW) {
+    if (modulation == MODULATION_BYP || modulation == MODULATION_RAW
+    #ifdef ENABLE_FEAT_F4HWN_LBJ
+        || modulation == MODULATION_LBJ
+    #endif
+    ) {
         uint16_t reg_3d_val = 0x0000;
 
         if (modulation == MODULATION_BYP) {
@@ -1232,7 +1275,12 @@ void RADIO_SetModulation(ModulationMode_t modulation)
         } else {
             // RAW on BK4829 uses RX-only filter bypass profile.
             BK4819_EnterRaw();
-            // reg_3d_val = 0x0000;
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+            if (modulation == MODULATION_LBJ) {
+                BK4819_WriteRegister(BK4819_REG_43, 0x3628u);
+                reg_3d_val = 0x2AAB;
+            }
+#endif
         }
 
         BK4819_SetRegValue(afDacGainRegSpec, 0xF);
@@ -1419,8 +1467,15 @@ void RADIO_PrepareTX(void)
         State = VFO_STATE_VOLTAGE_HIGH;
     }
 #ifdef ENABLE_BYP_RAW_DEMODULATORS
-    else if (gCurrentVfo->Modulation == MODULATION_BYP || gCurrentVfo->Modulation == MODULATION_RAW) {
-        // BYP/RAW are receive-only modes.
+    else if (gCurrentVfo->Modulation == MODULATION_BYP || gCurrentVfo->Modulation == MODULATION_RAW
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        || gCurrentVfo->Modulation == MODULATION_LBJ
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+        || gCurrentVfo->Modulation == MODULATION_TDCS
+#endif
+    ) {
+        // BYP/RAW/LBJ/TDCS are receive-only modes.
         State = VFO_STATE_TX_DISABLE;
     }
 #endif

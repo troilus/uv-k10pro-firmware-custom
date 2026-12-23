@@ -59,6 +59,12 @@
 #ifdef ENABLE_FEAT_F4HWN_APRS
     #include "app/aprs.h"
 #endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    #include "app/lbj_dual.h"
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    #include "app/tdcs_dual.h"
+#endif
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     #include "ui/menu.h"
 #endif
@@ -80,6 +86,11 @@ static void ACTION_GpsInfo(void);
 #ifdef ENABLE_TX1750
 static void ACTION_1750(void);
 #endif
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+void ACTION_Msg(void);
+#endif
+void ACTION_Band(void);
 
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
 
@@ -162,6 +173,10 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
 #if defined(ENABLE_FEAT_F4HWN_APRS) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
     [ACTION_OPT_APRS] = &ACTION_Aprs,
 #endif
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+    [ACTION_OPT_MSG] = &ACTION_Msg,
+#endif
+    [ACTION_OPT_BAND] = &ACTION_Band,
 };
 
 static_assert(ARRAY_SIZE(action_opt_table) == ACTION_OPT_LEN);
@@ -175,7 +190,9 @@ static_assert(ACTION_OPT_TONECALL == 23);
 static_assert(ACTION_OPT_GPS == 24);
 static_assert(ACTION_OPT_GPS_INFO == 25);
 static_assert(ACTION_OPT_APRS == 26);
-static_assert(ACTION_OPT_LEN == 27);
+static_assert(ACTION_OPT_MSG == 27);
+static_assert(ACTION_OPT_BAND == 28);
+static_assert(ACTION_OPT_LEN == 29);
 
 bool ACTION_IsAvailable(uint8_t action)
 {
@@ -554,9 +571,8 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             func = ACTION_OPT_VFO_MR;
             break;
         case KEY_K10_BAND:
-            if (bKeyHeld == bKeyPressed)        // short release or long threshold
-                MAIN_K10_NextBand();
-            return;
+            func = bKeyHeld ? gK10BandLongAction : gK10BandShortAction;
+            break;
         default:
             break;
     }
@@ -653,6 +669,84 @@ void ACTION_Aprs(void)
 }
 #endif
 
+
+void ACTION_Band(void)
+{
+    MAIN_K10_NextBand();
+}
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+/* MSGBOX: one key, the two decode windows.  The window on screen decides the
+ * next one, so pressing again walks LBJ -> TDCS -> LBJ. */
+void ACTION_Msg(void)
+{
+    if (gCurrentFunction == FUNCTION_TRANSMIT) {
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        return;
+    }
+
+    if (LBJ_PopupActive()) {
+        if (TDCS_OpenPopup()) {
+            LBJ_ClosePopup();
+            GUI_SelectNextDisplay(DISPLAY_MAIN);
+            gBeepToPlay = BEEP_NONE;
+        } else {
+            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        }
+        return;
+    }
+
+    if (TDCS_PopupActive()) {
+        if (LBJ_OpenPopup()) {
+            TDCS_ClosePopup();
+            GUI_SelectNextDisplay(DISPLAY_MAIN);
+            gBeepToPlay = BEEP_NONE;
+        } else {
+            gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        }
+        return;
+    }
+
+    if (LBJ_OpenPopup() || TDCS_OpenPopup()) {
+        GUI_SelectNextDisplay(DISPLAY_MAIN);
+        gBeepToPlay = BEEP_NONE;
+    } else {
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+    }
+}
+
+bool ACTION_IsMsgKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
+{
+    (void)bKeyPressed;
+
+    enum ACTION_OPT_t func = ACTION_OPT_NONE;
+
+    switch (Key) {
+        case KEY_SIDE1:
+            func = bKeyHeld ? gEeprom.KEY_1_LONG_PRESS_ACTION
+                            : gEeprom.KEY_1_SHORT_PRESS_ACTION;
+            break;
+        case KEY_SIDE2:
+            func = bKeyHeld ? gEeprom.KEY_2_LONG_PRESS_ACTION
+                            : gEeprom.KEY_2_SHORT_PRESS_ACTION;
+            break;
+        case KEY_K10_SIDE3:
+            func = bKeyHeld ? gK10Key3LongAction : gK10Key3ShortAction;
+            break;
+        case KEY_K10_BAND:
+            func = bKeyHeld ? gK10BandLongAction : gK10BandShortAction;
+            break;
+        case KEY_MENU:
+            if (bKeyHeld)
+                func = gEeprom.KEY_M_LONG_PRESS_ACTION;
+            break;
+        default:
+            break;
+    }
+
+    return func == ACTION_OPT_MSG;
+}
+#endif
 
 #ifdef ENABLE_FMRADIO
 void ACTION_FM(void)

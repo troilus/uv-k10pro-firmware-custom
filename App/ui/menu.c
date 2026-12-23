@@ -137,6 +137,31 @@ const char gSubMenu_OFF_ON[][4] FW_ASSET =
     "ON"
 };
 
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+const char gSubMenu_RAL_POP[][4] FW_ASSET =
+{
+    "ON",
+    "3s",
+    "5s",
+    "10s",
+    "60s"
+};
+const char gSubMenu_RAL_ALT[][6] FW_ASSET =
+{
+    "OFF",
+    "LED",
+    "SOUND",
+    "S+LED"
+};
+const char gSubMenu_LBJ_PRI[][4] FW_ASSET =
+{
+    "GPS",
+    "A",
+    "B",
+    "C"
+};
+#endif
+
 const char gSubMenu_KEYMAP[][4] FW_ASSET =
 {
     "K1",
@@ -507,7 +532,9 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
     X(ACTION_OPT_TONECALL,       "TONE CALL") \
     X(ACTION_OPT_GPS,            "GPS") \
     X(ACTION_OPT_GPS_INFO,       "GPS INFO") \
-    X(ACTION_OPT_APRS,           "APRS")
+    X(ACTION_OPT_APRS,           "APRS") \
+    X(ACTION_OPT_MSG,            "MSGBOX") \
+    X(ACTION_OPT_BAND,           "BAND")
 
 #define SIDEFUNCTION_NAME_ENTRY(action, name) [action] = name,
 const char gSubMenu_SIDEFUNCTIONS[ACTION_OPT_LEN][14] FW_ASSET =
@@ -576,6 +603,9 @@ const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
     [CAT_TIMERS]   = "Timers",
     [CAT_AUDIO]    = "Audio",
     [CAT_RADIO]    = "Radio",
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    [CAT_RAIL]     = "Rail",
+#endif
     [CAT_DTMF]     = "DTMF",
     [CAT_GPS]      = "GPS",
     [CAT_SERVICE]  = "Service",
@@ -608,7 +638,8 @@ static const uint8_t CatScan[]    = {
 #endif
 };
 static const uint8_t CatKeys[]    = {
-    MENU_F1SHRT, MENU_F1LONG, MENU_F2SHRT, MENU_F2LONG, MENU_F3SHRT, MENU_F3LONG, MENU_MLONG, MENU_AUTOLK, MENU_SET_LCK,
+    MENU_F1SHRT, MENU_F1LONG, MENU_F2SHRT, MENU_F2LONG, MENU_F3SHRT, MENU_F3LONG,
+    MENU_BANDSHRT, MENU_BANDLONG, MENU_MLONG, MENU_AUTOLK, MENU_SET_LCK,
     MENU_SET_KEY,
     MENU_SET_PTT, MENU_1_CALL, MENU_KEYMAP, MENU_KEYHELP,
 };
@@ -648,6 +679,12 @@ static const uint8_t CatRadio[]   = {
     MENU_RF_LOG,
 #endif
 };
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+static const uint8_t CatRail[]    = {
+    MENU_RALPOP, MENU_RALALT, MENU_RALMUT, MENU_DEDGAN,
+    MENU_LBJPRI, MENU_RALLAT, MENU_RALLON,
+};
+#endif
 static const uint8_t CatDtmf[]    = { MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
 static const uint8_t CatGps[]     = { MENU_GPS, MENU_GPS_TZ, MENU_GPS_DST };
 static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_RESET };
@@ -663,6 +700,9 @@ static const cat_list_t CategoryLists[CAT_COUNT] = {
     [CAT_TIMERS]   = { CatTimers,   ARRAY_SIZE(CatTimers)   },
     [CAT_AUDIO]    = { CatAudio,    ARRAY_SIZE(CatAudio)    },
     [CAT_RADIO]    = { CatRadio,    ARRAY_SIZE(CatRadio)    },
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    [CAT_RAIL]     = { CatRail,     ARRAY_SIZE(CatRail)     },
+#endif
     [CAT_DTMF]     = { CatDtmf,     ARRAY_SIZE(CatDtmf)     },
     [CAT_GPS]      = { CatGps,      ARRAY_SIZE(CatGps)      },
     [CAT_SERVICE]  = { CatService,  ARRAY_SIZE(CatService)  },
@@ -1918,6 +1958,8 @@ void UI_DisplayMenu(void)
         case MENU_MLONG:
         case MENU_F3SHRT:
         case MENU_F3LONG:
+        case MENU_BANDSHRT:
+        case MENU_BANDLONG:
         {
             const uint8_t action = gSubMenuSelection;
             FW_ASSETS_STRCPY(String, gSubMenu_SIDEFUNCTIONS, gSubMenuSelection);
@@ -1927,6 +1969,41 @@ void UI_DisplayMenu(void)
             }
             break;
         }
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        case MENU_RALPOP:
+            MENU_SET_CHOICES(gSubMenu_RAL_POP);
+            goto copy_menu_choice;
+        case MENU_RALALT:
+            MENU_SET_CHOICES(gSubMenu_RAL_ALT);
+            goto copy_menu_choice;
+        case MENU_RALMUT:
+            MENU_SET_CHOICES(gSubMenu_OFF_ON);
+            goto copy_menu_choice;
+        case MENU_DEDGAN:
+            if (gSubMenuSelection == 0)
+                FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, 0);
+            else
+                sprintf(String, "%u", (unsigned)gSubMenuSelection);
+            break;
+        case MENU_LBJPRI:
+            MENU_SET_CHOICES(gSubMenu_LBJ_PRI);
+            goto copy_menu_choice;
+        case MENU_RALLAT:
+        case MENU_RALLON:
+        {
+            const bool lon = (m == MENU_RALLON);
+            if (gIsInSubMenu && gInputBoxIndex > 0) {
+                const char *ascii = INPUTBOX_GetAscii();
+                snprintf(String, sizeof(String), "%s", ascii);
+            } else if (lon) {
+                sprintf(String, "%07u", (unsigned)gSubMenuSelection);
+            } else {
+                sprintf(String, "%06u", (unsigned)gSubMenuSelection);
+            }
+            break;
+        }
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
         case MENU_SET_OFF:

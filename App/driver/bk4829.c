@@ -1582,7 +1582,25 @@ uint8_t BK4819_GetAfTxRx(void)
     return BK4819_ReadRegister(BK4819_REG_6F) & 0x003F;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+static uint16_t BK4819_DecodeGainReg(uint8_t s)
+{
+    if (s > 123u)
+        s = 111u;
+    uint8_t dac = (s <= 63u) ? 0u : (uint8_t)((s - 63u + 3u) / 4u);
+    uint8_t vol = (uint8_t)(s - 4u * dac);
+    return (uint16_t)((11u << 12) | (vol << 4) | dac);
+}
+#endif
+
 void BK4819_SetRxAudioGain(void) {
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    if (!gMute && RX_IsDecodeChannel()) {
+        BK4819_WriteRegister(BK4819_REG_48,
+                             BK4819_DecodeGainReg(gRalDedgan));
+        return;
+    }
+#endif
     BK4819_WriteRegister(BK4819_REG_48,
         (11u << 12)                |     // ??? .. 0 ~ 15, doesn't seem to make any difference
         ( 0u << 10)                |     // AF Rx Gain-1
