@@ -280,27 +280,25 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         } __attribute__((packed)) fmCfg;
         PY25Q16_ReadBuffer(0x00A020, &fmCfg, 4);
 
-        // Never saved (erased flash): band would read 3 (64-76 MHz), default
-        // to 87.5-108 MHz instead. A saved block always has a valid frequency.
-        if (fmCfg.selFreq == 0xFFFF)
-            fmCfg.band = 0;
+        // The resident FM radio is fixed to the Chinese 87.5-108 MHz band.
+        // The overlay FM app may switch bands at run time; that choice is not
+        // kept across a reboot.
+        gEeprom.FM_Band = 0;
 
-        gEeprom.FM_Band = fmCfg.band;
-        //gEeprom.FM_Space = fmCfg.space;
-
-        uint16_t freqLoLimit = BK1080_GetFreqLoLimit(gEeprom.FM_Band);
+        const uint16_t freqLoLimit = BK1080_GetFreqLoLimit(gEeprom.FM_Band);
 
         gEeprom.FM_SelectedFrequency = 
             (fmCfg.selFreq >= freqLoLimit && fmCfg.selFreq <= BK1080_GetFreqHiLimit(gEeprom.FM_Band)) ? 
                 fmCfg.selFreq : freqLoLimit;
-            
+
+        gEeprom.FM_FrequencyPlaying = gEeprom.FM_SelectedFrequency;
+
         gEeprom.FM_SelectedChannel = fmCfg.selChn;
         gEeprom.FM_IsMrMode        = fmCfg.isMrMode;
     }
 
     // 0E40..0E67
     PY25Q16_ReadBuffer(0x00A028, gFM_Channels, sizeof(gFM_Channels));
-    FM_ConfigureChannelState();
 #endif
 
     // 0E90..0E97

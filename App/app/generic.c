@@ -78,21 +78,12 @@ void GENERIC_Key_F(bool bKeyPressed, bool bKeyHeld)
     }
     else { // short pressed
 #ifdef ENABLE_FMRADIO_EMBEDDED
-        if (gScreenToDisplay != DISPLAY_FM)
+        if (gScreenToDisplay == DISPLAY_FM)
+            return;     // the FM radio has no scan to start any more
 #endif
-        {
-            gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-            return;
-        }
 
-#ifdef ENABLE_FMRADIO_EMBEDDED
-        if (gFM_ScanState == FM_SCAN_OFF) { // not scanning
-            gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
-            return;
-        }
-#endif
-        gBeepToPlay     = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
-        gPttWasReleased = true;
+        gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
+        return;
     }
 }
 
@@ -131,17 +122,6 @@ void GENERIC_Key_PTT(bool bKeyPressed)
     }
 
 
-
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    if (gFM_ScanState != FM_SCAN_OFF) { // FM radio is scanning .. stop
-        FM_PlayAndUpdate();
-#ifdef ENABLE_VOICE
-        gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-#endif
-        gRequestDisplayScreen = DISPLAY_FM;
-        goto cancel_tx;
-    }
-#endif
 
 #ifdef ENABLE_FMRADIO_EMBEDDED
     if (gScreenToDisplay == DISPLAY_FM)

@@ -91,9 +91,6 @@ void GUI_SelectNextDisplay(GUI_DisplayType_t Display)
         gIsInSubMenu         = false;
         gCssBackgroundScan   = false;
         gScanStateDir        = SCAN_OFF;
-        #ifdef ENABLE_FMRADIO_EMBEDDED
-            gFM_ScanState    = FM_SCAN_OFF;
-        #endif
         gAskForConfirmation  = 0;
         gAskToSave           = false;
         gAskToDelete         = false;

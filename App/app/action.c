@@ -77,10 +77,6 @@ static void ACTION_GpsInfo(void);
 #endif
 #endif
 
-#if defined(ENABLE_FMRADIO_EMBEDDED)
-static void ACTION_Scan_FM(bool bRestart);
-#endif
-
 #ifdef ENABLE_TX1750
 static void ACTION_1750(void);
 #endif
@@ -201,9 +197,6 @@ bool ACTION_IsAvailable(uint8_t action)
      * its shortcut: the switch picks the shortcut ID. */
     uint8_t shortcut;
     switch (action) {
-#ifdef ENABLE_FMRADIO
-        case ACTION_OPT_FM:       shortcut = APP_SHORTCUT_FM;       break;
-#endif
 #ifndef ENABLE_FEAT_F4HWN_FOXHUNT
         case ACTION_OPT_FOXHUNT:  shortcut = APP_SHORTCUT_FOXHUNT;  break;
 #endif
@@ -289,13 +282,6 @@ void ACTION_Monitor(void)
 void ACTION_Scan(bool bRestart)
 {
     (void)bRestart;
-
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    if (gFmRadioMode) {
-        ACTION_Scan_FM(bRestart);
-        return;
-    }
-#endif
 
     if (SCANNER_IsScanning()) {
         return;
@@ -671,10 +657,6 @@ void ACTION_Aprs(void)
 #ifdef ENABLE_FMRADIO
 void ACTION_FM(void)
 {
-#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
-    ACTION_LaunchApp(APP_SHORTCUT_FM);
-    return;
-#else
     if (gCurrentFunction != FUNCTION_TRANSMIT && gCurrentFunction != FUNCTION_MONITOR)
     {
         gInputBoxIndex = 0;
@@ -713,50 +695,7 @@ void ACTION_FM(void)
 
         gRequestDisplayScreen = DISPLAY_FM;
     }
-#endif  /* !ENABLE_FEAT_F4HWN_OVERLAY_APPS */
 }
-
-#ifdef ENABLE_FMRADIO_EMBEDDED
-static void ACTION_Scan_FM(bool bRestart)
-{
-    if (FUNCTION_IsRx())
-        return;
-
-    GUI_SelectNextDisplay(DISPLAY_FM);
-
-    gMonitor = false;
-
-    if (gFM_ScanState != FM_SCAN_OFF) {
-        FM_PlayAndUpdate();
-
-#ifdef ENABLE_VOICE
-        gAnotherVoiceID = VOICE_ID_SCANNING_STOP;
-#endif
-        return;
-    }
-
-    uint16_t freq;
-
-    if (bRestart) {
-        gFM_AutoScan = true;
-        gFM_ChannelPosition = 0;
-        FM_EraseChannels();
-        freq = BK1080_GetFreqLoLimit(gEeprom.FM_Band);
-    } else {
-        gFM_AutoScan = false;
-        gFM_ChannelPosition = 0;
-        freq = gEeprom.FM_FrequencyPlaying;
-    }
-
-    BK1080_GetFrequencyDeviation(freq);
-    FM_Tune(freq, 1, bRestart);
-
-#ifdef ENABLE_VOICE
-    gAnotherVoiceID = VOICE_ID_SCANNING_BEGIN;
-#endif
-
-}
-#endif
 
 #endif
 

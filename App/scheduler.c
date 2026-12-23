@@ -143,12 +143,6 @@ void SysTick_Handler(void)
     DECREMENT_AND_TRIGGER(gCountdownToPlayNextVoice_10ms, gFlagPlayQueuedVoice);
 #endif
 
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    if (gFM_ScanState != FM_SCAN_OFF && gCurrentFunction != FUNCTION_MONITOR)
-        if (gCurrentFunction != FUNCTION_TRANSMIT && gCurrentFunction != FUNCTION_RECEIVE)
-            DECREMENT_AND_TRIGGER(gFmPlayCountdown_10ms, gScheduleFM);
-#endif
-
 #ifdef ENABLE_VOX
     DECREMENT(gVoxStopCountdown_10ms);
 #endif

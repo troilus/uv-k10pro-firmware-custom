@@ -272,9 +272,6 @@ static bool ScreenSaverCanDisplay(bool modal)
         gCurrentFunction == FUNCTION_TRANSMIT ||
         FUNCTION_IsRx() ||
         gPttIsPressed
-#ifdef ENABLE_FMRADIO_EMBEDDED
-        || (gFM_ScanState != FM_SCAN_OFF && !gFM_FoundFrequency)
-#endif
 #ifdef ENABLE_FEAT_F4HWN_BEAM
         || gBeamActive
 #endif
@@ -399,13 +396,6 @@ static void CheckForIncoming(void)
 {
     if (!g_SquelchLost)
         return;          // squelch is closed
-
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    // FM scan in progress: ignore main-channel RX so scanning is not interrupted.
-    // Normal FM listening (FM_SCAN_OFF) still yields to channel signals as before.
-    if (gFmRadioMode && gFM_ScanState != FM_SCAN_OFF)
-        return;
-#endif
 
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
     ScreenSaverExit();
@@ -537,12 +527,6 @@ static void HandleIncoming(void)
             return;
         }
     }
-#endif
-
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    // Defensive: do not leave FM scan for a main-channel signal.
-    if (gFmRadioMode && gFM_ScanState != FM_SCAN_OFF)
-        return;
 #endif
 
     APP_StartListening(gMonitor ? FUNCTION_MONITOR : FUNCTION_RECEIVE);
@@ -1774,14 +1758,6 @@ void APP_Update(void)
         gScheduleDualWatch = false;
     }
 
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    if (gScheduleFM && gFM_ScanState != FM_SCAN_OFF && !FUNCTION_IsRx()) {
-        // switch to FM radio mode
-        FM_Play();
-        gScheduleFM = false;
-    }
-#endif
-
 #ifdef ENABLE_VOX
     if (gEeprom.VOX_SWITCH)
         HandleVox();
@@ -2485,9 +2461,6 @@ void APP_TimeSlice500ms(void)
     }
 
     if (!gCssBackgroundScan && gScanStateDir == SCAN_OFF && !SCANNER_IsScanning()
-#ifdef ENABLE_FMRADIO_EMBEDDED
-        && (gFM_ScanState == FM_SCAN_OFF || gAskToSave)
-#endif
 #ifdef ENABLE_AIRCOPY
         && gScreenToDisplay != DISPLAY_AIRCOPY
 #endif

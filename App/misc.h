@@ -446,9 +446,6 @@ extern uint8_t               gFSKWriteIndex;
 extern volatile bool         gNextTimeslice;
 extern bool                  gUpdateDisplay;
 extern bool                  gF_LOCK;
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    extern uint8_t           gFM_ChannelPosition;
-#endif
 extern uint8_t               gShowChPrefix;
 extern volatile uint8_t      gFoundCDCSSCountdown_10ms;
 extern volatile uint8_t      gFoundCTCSSCountdown_10ms;
@@ -462,9 +459,6 @@ extern volatile bool         gNextTimeslice40ms;
 #endif
 extern volatile bool         gFlagTailNoteEliminationComplete;
 extern volatile uint8_t      gVFOStateResumeCountdown_500ms;
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    extern volatile bool     gScheduleFM;
-#endif
 extern uint8_t               gIsLocked;
 extern volatile uint8_t      boot_counter_10ms;
 

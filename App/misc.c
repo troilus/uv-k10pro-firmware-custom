@@ -319,9 +319,6 @@ volatile bool     gNextTimeslice40ms;
     volatile bool     gScheduleNOAA       = true;
 #endif
 volatile bool     gFlagTailNoteEliminationComplete;
-#ifdef ENABLE_FMRADIO_EMBEDDED
-    volatile bool gScheduleFM;
-#endif
 
 volatile uint8_t  boot_counter_10ms;
 

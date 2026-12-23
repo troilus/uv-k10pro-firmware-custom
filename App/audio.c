@@ -71,8 +71,10 @@ void AUDIO_PlayBeep(BEEP_Type_t Beep)
         return;
 
 #ifdef ENABLE_FMRADIO_EMBEDDED
+    /* A beep would mute the BK1080 and switch the BK4819 tone path over the
+     * broadcast audio, so the key tones are silent while the FM radio plays. */
     if (gFmRadioMode)
-        BK1080_Mute(true);
+        return;
 #endif
 
     AUDIO_AudioPathOff();
