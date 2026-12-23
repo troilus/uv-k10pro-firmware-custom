@@ -28,6 +28,9 @@
 #ifdef ENABLE_FEAT_F4HWN_APRS
     #include "app/aprs.h"
 #endif
+#if defined(ENABLE_FEAT_F4HWN_TDCS) || defined(ENABLE_FEAT_F4HWN_LBJ)
+    #include "app/pa4_sampler.h"
+#endif
 #include "py32f071_ll_bus.h"
 #include "py32f071_ll_gpio.h"
 #include "py32f071_ll_rcc.h"
@@ -206,6 +209,11 @@ void BOARD_ADC_GetBatteryInfo(uint16_t *pVoltage, uint16_t *pCurrent)
      * channel 8 back, or the battery would read the audio as a low voltage. */
     const bool aprsCapture = APRS_AdcYield();
 #endif
+#if defined(ENABLE_FEAT_F4HWN_TDCS) || defined(ENABLE_FEAT_F4HWN_LBJ)
+    /* The shared PA4 sampler owns ADC PA4; give the battery channel back for
+     * the conversion and hand PA4 over again afterwards. */
+    PA4_AdcBegin();
+#endif
     /* EOS may still be set by an earlier conversion. Clear the regular-group
      * flag before starting, then clear that same flag after reading the value. */
     LL_ADC_ClearFlag_EOS(ADC1);
@@ -216,6 +224,9 @@ void BOARD_ADC_GetBatteryInfo(uint16_t *pVoltage, uint16_t *pCurrent)
     *pVoltage = LL_ADC_REG_ReadConversionData12(ADC1);
     LL_ADC_ClearFlag_EOS(ADC1);
     *pCurrent = 0;
+#if defined(ENABLE_FEAT_F4HWN_TDCS) || defined(ENABLE_FEAT_F4HWN_LBJ)
+    PA4_AdcEnd();
+#endif
 #ifdef ENABLE_FEAT_F4HWN_APRS
     if (aprsCapture)
         APRS_AdcResume();

@@ -47,6 +47,7 @@
 #ifdef ENABLE_FEAT_F4HWN_TDCS
 #include "app/tdcs_dual.h"
 #endif
+#include "app/rx_guard.h"
 #if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
 #include "app/rx_alert.h"
 #endif
@@ -3170,6 +3171,7 @@ Skip:
     }
 
     if (gVfoConfigureMode != VFO_CONFIGURE_NONE) {
+        RX_StopSamplers();
         if (gFlagResetVfos) {
             RADIO_ConfigureChannel(0, gVfoConfigureMode);
             RADIO_ConfigureChannel(1, gVfoConfigureMode);

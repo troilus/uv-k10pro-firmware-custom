@@ -65,6 +65,7 @@
 #ifdef ENABLE_FEAT_F4HWN_TDCS
     #include "app/tdcs_dual.h"
 #endif
+#include "app/rx_guard.h"
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     #include "ui/menu.h"
 #endif
@@ -274,6 +275,7 @@ void ACTION_Monitor(void)
         if (IS_NOAA_CHANNEL(gRxVfo->CHANNEL_SAVE) && gIsNoaaMode)
             gNoaaChannel = gRxVfo->CHANNEL_SAVE - NOAA_CHANNEL_FIRST;
 #endif
+        gMonitor = true;
         RADIO_SetupRegisters(true);
         APP_StartListening(FUNCTION_MONITOR);
         return;
@@ -980,6 +982,8 @@ void ACTION_Ptt(void)
 
 void ACTION_Wn(void)
 {
+    RX_StopSamplers();
+
     const bool isRx = FUNCTION_IsRx();
     VFO_Info_t *pVfo = isRx ? gRxVfo : gTxVfo;
 

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "app/dtmf.h"
+#include "app/rx_guard.h"
 #if defined(ENABLE_FMRADIO_EMBEDDED)
     #include "app/fm.h"
 #endif
@@ -145,6 +146,8 @@ void FUNCTION_PowerSave() {
 
 void FUNCTION_Transmit()
 {
+    RX_StopSamplers();
+
 #ifndef ENABLE_RAIL_SLIM_MENU
     // if DTMF is enabled when TX'ing, it changes the TX audio filtering !! .. 1of11
     BK4819_DisableDTMF();

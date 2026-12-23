@@ -30,6 +30,7 @@
 #ifdef ENABLE_FEAT_F4HWN_TDCS
     #include "app/tdcs_dual.h"
 #endif
+#include "app/rx_guard.h"
 #include "app/dtmf.h"
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
     #include "app/rxtx_log.h"
@@ -370,6 +371,8 @@ void RADIO_ValidateAndSetCode(FREQ_Config_t *pFreq_Config, uint8_t tmp) {
 
 void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure)
 {
+    RX_StopSamplers();
+
     VFO_Info_t *pVfo = &gEeprom.VfoInfo[VFO];
 
     if (!gSetting_350EN) {
@@ -925,8 +928,36 @@ BK4819_FilterBandwidth_t RADIO_GetAMFilterBandwidth(const VFO_Info_t *pVfo)
     return (pVfo->CHANNEL_BANDWIDTH == BANDWIDTH_WIDE) ? BK4819_FILTER_BW_WIDE : BK4819_FILTER_BW_AM;
 }
 
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+static uint32_t         g_vcoCalFreq;
+static ModulationMode_t g_vcoCalMod;
+static bool             g_vcoCalValid;
+
+static void RADIO_RecalibrateVCO(void)
+{
+    const uint16_t r30 = BK4819_ReadRegister(BK4819_REG_30);
+
+    BK4819_WriteRegister(BK4819_REG_30, 0x0000);
+    BK4819_WriteRegister(BK4819_REG_30, r30);
+}
+
+static void RADIO_EnsureVcoCalibrated(uint32_t Frequency, ModulationMode_t Modulation)
+{
+    if (g_vcoCalValid && g_vcoCalFreq == Frequency && g_vcoCalMod == Modulation)
+        return;
+
+    RADIO_RecalibrateVCO();
+
+    g_vcoCalFreq  = Frequency;
+    g_vcoCalMod   = Modulation;
+    g_vcoCalValid = true;
+}
+#endif
+
 void RADIO_SetupRegisters(bool switchToForeground)
 {
+    RX_StopSamplers();
+
     BK4819_FilterBandwidth_t Bandwidth = gRxVfo->CHANNEL_BANDWIDTH;
 
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
@@ -1021,13 +1052,21 @@ void RADIO_SetupRegisters(bool switchToForeground)
          * 25 kHz weak-signal-wide filter. */
         BK4819_WriteRegister(BK4819_REG_43, 0x3628u);
         BK4819_WriteRegister(BK4819_REG_3D, 0x2AAB);
+        RADIO_EnsureVcoCalibrated(Frequency, gRxVfo->Modulation);
     }
 #endif
 
-    BK4819_SetupSquelch(
-        gRxVfo->SquelchOpenRSSIThresh,    gRxVfo->SquelchCloseRSSIThresh,
-        gRxVfo->SquelchOpenNoiseThresh,   gRxVfo->SquelchCloseNoiseThresh,
-        gRxVfo->SquelchCloseGlitchThresh, gRxVfo->SquelchOpenGlitchThresh);
+    if (gMonitor)
+    {
+        BK4819_SetupSquelch(0, 0, 127, 127, 255, 255);
+    }
+    else
+    {
+        BK4819_SetupSquelch(
+            gRxVfo->SquelchOpenRSSIThresh,    gRxVfo->SquelchCloseRSSIThresh,
+            gRxVfo->SquelchOpenNoiseThresh,   gRxVfo->SquelchCloseNoiseThresh,
+            gRxVfo->SquelchCloseGlitchThresh, gRxVfo->SquelchOpenGlitchThresh);
+    }
 
     BK4819_PickRXFilterPathBasedOnFrequency(Frequency);
 
@@ -1314,6 +1353,10 @@ void RADIO_SetModulation(ModulationMode_t modulation)
 
         BK4819_SetRegValue(afDacGainRegSpec, 0xF);
         BK4819_WriteRegister(BK4819_REG_3D, reg_3d_val);
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+        if (modulation == MODULATION_LBJ)
+            RADIO_EnsureVcoCalibrated(gRxVfo->pRX->Frequency, modulation);
+#endif
         RADIO_SetupAGC(false, false);
         return;
     }
