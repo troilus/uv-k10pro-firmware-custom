@@ -738,11 +738,13 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = ARRAY_SIZE(gSubMenu_SET_PTT) - 1;
             break;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_TX_LOCK:
 #if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
             *pMin = 1;              // [CN] locked to ON
             *pMax = 1;
             break;
+#endif
 #endif
 #ifdef ENABLE_FEAT_F4HWN_INV
         case MENU_SET_INV:
@@ -1404,6 +1406,7 @@ void MENU_AcceptSetting(void)
                 gEeprom.SET_KEY = gSubMenuSelection;
                 break;
         #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_TX_LOCK:
 #if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
             return;                 // [CN] locked: TXLock stays on, no save
@@ -1411,6 +1414,7 @@ void MENU_AcceptSetting(void)
             gTxVfo->TX_LOCK = gSubMenuSelection;
             gRequestSaveChannel       = 1;
             return;
+#endif
 #endif
     }
 
@@ -1973,9 +1977,11 @@ void MENU_ShowCurrentSetting(void)
                 gSubMenuSelection = gEeprom.SET_KEY;
                 break;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_TX_LOCK:
             gSubMenuSelection = gTxVfo->TX_LOCK;
             break;
+#endif
 #endif
 
         default:

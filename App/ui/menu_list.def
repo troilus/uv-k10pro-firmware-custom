@@ -41,7 +41,9 @@
 #endif
     MENU_ITEM("Mode",        MENU_AM            ) // was "AM"
 #ifdef ENABLE_FEAT_F4HWN
+#ifndef ENABLE_RAIL_SLIM_MENU
     MENU_ITEM("TXLock",      MENU_TX_LOCK       )
+#endif
 #endif
 #ifndef ENABLE_RAIL_SLIM_MENU
     MENU_ITEM("ChList",      MENU_LIST_CH       )
@@ -117,7 +119,9 @@
 #endif
     MENU_ITEM("D Live",      MENU_D_LIVE_DEC    ) // live DTMF decoder
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
     MENU_ITEM("VOX",         MENU_VOX           )
+#endif
 #ifdef ENABLE_FEAT_F4HWN
     MENU_ITEM("SysInf",      MENU_VOL           ) // was "VOL"
 #else

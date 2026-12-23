@@ -22,6 +22,12 @@
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     #include "app/action.h"
 #endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    #include "app/tdcs_dual.h"
+#endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    #include "app/lbj_dual.h"
+#endif
 #include "app/chFrScanner.h"
 #include "app/dtmf.h"
 
@@ -1295,7 +1301,21 @@ void UI_MAIN_TimeSlice500ms(void)
 #endif
 
         if(FUNCTION_IsRx()) {
-            DisplayRSSIBar(true);
+#if (defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS))
+            /* A decode window owns the screen: no S-meter over it. */
+            if (
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+                !LBJ_PopupActive()
+#endif
+#if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
+                &&
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+                !TDCS_PopupActive()
+#endif
+            )
+#endif
+                DisplayRSSIBar(true);
         }
 #ifdef ENABLE_FEAT_F4HWN // Blink Green Led for white...
 #ifndef ENABLE_RAIL_SLIM_MENU
@@ -1498,6 +1518,22 @@ void UI_DisplayMain(void)
     char               String[22];
 
     center_line = CENTER_LINE_NONE;
+
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    /* A decoded LBJ report owns the screen until EXIT. */
+    if (LBJ_PopupActive()) {
+        LBJ_DrawPopup();
+        return;
+    }
+#endif
+#ifdef ENABLE_FEAT_F4HWN_TDCS
+    /* A decoded TDCS report owns the screen until EXIT. */
+    if (TDCS_PopupActive()) {
+        TDCS_DrawPopup();
+        return;
+    }
+#endif
+
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
     gFullWatchArrowsVisible = false;
 #endif

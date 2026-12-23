@@ -511,6 +511,7 @@ void RADIO_ConfigureChannel(const unsigned int VFO, const unsigned int configure
         pVfo->TX_LOCK           = true;      // [CN] TXLock forced on every VFO/channel load
 #endif
 #ifdef ENABLE_RAIL_SLIM_MENU
+        pVfo->TX_LOCK           = true;
         pVfo->BUSY_CHANNEL_LOCK = false;
         pVfo->DTMF_PTT_ID_TX_MODE = PTT_ID_OFF;
 #else

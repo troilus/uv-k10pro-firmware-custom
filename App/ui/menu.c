@@ -350,9 +350,14 @@ const char gSubMenu_SET_SAV[][7] FW_ASSET =
 
 const char gSubMenu_ROGER[][6] FW_ASSET =
 {
+#ifndef ENABLE_RAIL_SLIM_MENU
     "OFF",
     "ROGER",
     "MDC"
+#else
+    "OFF",
+    "ROGER"
+#endif
 };
 
 const char gSubMenu_RESET[][4] FW_ASSET =
@@ -518,24 +523,38 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
         };
 #endif
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define SIDEFUNC_NAME_VOX   ""
+#define SIDEFUNC_NAME_1750  ""
+#define SIDEFUNC_NAME_SCAN  ""
+#define SIDEFUNC_NAME_PTT   ""
+#define SIDEFUNC_NAME_RXA   ""
+#else
+#define SIDEFUNC_NAME_VOX   "VOX"
+#define SIDEFUNC_NAME_1750  "1750Hz"
+#define SIDEFUNC_NAME_SCAN  "SCAN"
+#define SIDEFUNC_NAME_PTT   "PTT"
+#define SIDEFUNC_NAME_RXA   "RxA"
+#endif
+
 #define SIDEFUNCTION_NAMES(X) \
     X(ACTION_OPT_NONE,           "NONE") \
     X(ACTION_OPT_POWER,          "POWER") \
     X(ACTION_OPT_MONITOR,        "MONITOR") \
-    X(ACTION_OPT_SCAN,           "SCAN") \
-    X(ACTION_OPT_VOX,            "VOX") \
+    X(ACTION_OPT_SCAN,           SIDEFUNC_NAME_SCAN) \
+    X(ACTION_OPT_VOX,            SIDEFUNC_NAME_VOX) \
     X(ACTION_OPT_FM,             "FM RADIO") \
-    X(ACTION_OPT_1750,           "1750Hz") \
+    X(ACTION_OPT_1750,           SIDEFUNC_NAME_1750) \
     X(ACTION_OPT_KEYLOCK,        "LOCK\nKEYPAD") \
     X(ACTION_OPT_A_B,            "VFO A\nVFO B") \
     X(ACTION_OPT_VFO_MR,         "VFO\nMEM") \
     X(ACTION_OPT_SWITCH_DEMODUL, "MODE") \
     X(ACTION_OPT_RXMODE,         "RX MODE") \
     X(ACTION_OPT_MAINONLY,       "MAIN ONLY") \
-    X(ACTION_OPT_PTT,            "PTT") \
+    X(ACTION_OPT_PTT,            SIDEFUNC_NAME_PTT) \
     X(ACTION_OPT_WN,             "WIDE\nNARROW") \
     X(ACTION_OPT_MUTE,           "MUTE") \
-    X(ACTION_OPT_RXA,            "RxA") \
+    X(ACTION_OPT_RXA,            SIDEFUNC_NAME_RXA) \
     X(ACTION_OPT_RXTX_LOG,       "RF LOG") \
     X(ACTION_OPT_BEAM,           "BEAM") \
     X(ACTION_OPT_POWER_HIGH,     "POWER\nHIGH") \
@@ -566,6 +585,11 @@ enum
 #undef SIDEFUNCTION_COUNT_ENTRY
 #undef SIDEFUNCTION_MASK_ENTRY
 #undef SIDEFUNCTION_NAMES
+#undef SIDEFUNC_NAME_VOX
+#undef SIDEFUNC_NAME_1750
+#undef SIDEFUNC_NAME_SCAN
+#undef SIDEFUNC_NAME_PTT
+#undef SIDEFUNC_NAME_RXA
 
 static_assert(ACTION_OPT_LEN < 32u);
 static_assert((int)SIDEFUNCTION_NAME_COUNT == (int)ACTION_OPT_LEN);
@@ -609,17 +633,23 @@ uint8_t UI_MENU_GetViewPos(uint8_t id)
 // tel quel, donc ordre et numeros d'origine preserves.
 const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
     [CAT_CHANNELS] = "Channels",
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_SCAN]     = "Scan",
+#endif
     [CAT_KEYS]     = "Keys",
     [CAT_POWER]    = "Power",
     [CAT_DISPLAY]  = "Display",
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_TIMERS]   = "Timers",
+#endif
     [CAT_AUDIO]    = "Audio",
     [CAT_RADIO]    = "Radio",
 #ifdef ENABLE_FEAT_F4HWN_LBJ
     [CAT_RAIL]     = "Rail",
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_DTMF]     = "DTMF",
+#endif
     [CAT_GPS]      = "GPS",
     [CAT_SERVICE]  = "Service",
     [CAT_ALL]      = "All",
@@ -638,7 +668,7 @@ static const uint8_t CatChannels[] = {
 #ifndef ENABLE_RAIL_SLIM_MENU
     MENU_BCL, MENU_COMPAND, MENU_AM, MENU_TX_LOCK, MENU_PTT_ID, MENU_LIST_CH,
 #else
-    MENU_AM, MENU_TX_LOCK,
+    MENU_AM,
 #endif
     MENU_MEM_CH, MENU_DEL_CH, MENU_MEM_NAME,
 #ifndef ENABLE_RAIL_SLIM_MENU
@@ -711,7 +741,7 @@ static const uint8_t CatRadio[]   = {
 #ifndef ENABLE_RAIL_SLIM_MENU
     MENU_STE, MENU_RP_STE,
 #endif
-    MENU_ROGER, MENU_VOX, MENU_TDR,
+    MENU_ROGER, MENU_TDR,
     MENU_MY_CALL,
 #ifndef ENABLE_RAIL_SLIM_MENU
     MENU_APRS, MENU_APRS_ACK, MENU_APRS_BCN,
@@ -1517,6 +1547,7 @@ void UI_DisplayMenu(void)
             break;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_VOX:
             #ifdef ENABLE_VOX
                 if (gSubMenuSelection == 0)
@@ -1527,6 +1558,7 @@ void UI_DisplayMenu(void)
                 strcpy(String, gSubMenu_NA);
             #endif
             break;
+#endif
 
         case MENU_ABR:
         case MENU_AUTOLK:
@@ -2179,6 +2211,7 @@ void UI_DisplayMenu(void)
             #endif
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_TX_LOCK:
             if(TX_freq_check(gEeprom.VfoInfo[gEeprom.TX_VFO].pTX->Frequency) == 0)
             {
@@ -2189,6 +2222,7 @@ void UI_DisplayMenu(void)
                 FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, gSubMenuSelection);
             }
             break;
+#endif
 
 #ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_LCK:

@@ -394,7 +394,11 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     #ifdef ENABLE_FEAT_F4HWN_AUDIO
         gSetting_set_rxg = (Data[0] < 2) ? Data[0] : true;
     #endif
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gEeprom.ROGER                          = (Data[1] <  2) ? Data[1] : ROGER_MODE_OFF;
+#else
     gEeprom.ROGER                          = (Data[1] <  3) ? Data[1] : ROGER_MODE_OFF;
+#endif
     gEeprom.REPEATER_TAIL_TONE_ELIMINATION = (Data[2] < 11) ? Data[2] : 0;
     gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;
     // Only the types the menu offers are kept (on the UV-K10 Pro: K10 packs).
@@ -709,7 +713,9 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         };
         for (unsigned i = 0; i < ARRAY_SIZE(actions); i++) {
             const uint8_t a = *actions[i];
-            if (a == ACTION_OPT_SCAN || a == ACTION_OPT_PTT || a == ACTION_OPT_RXA)
+            if (a == ACTION_OPT_SCAN || a == ACTION_OPT_VOX ||
+                a == ACTION_OPT_1750 || a == ACTION_OPT_PTT ||
+                a == ACTION_OPT_RXA)
                 *actions[i] = ACTION_OPT_NONE;
         }
     }
