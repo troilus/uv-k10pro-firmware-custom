@@ -166,6 +166,16 @@ int32_t TX_freq_check(const uint32_t Frequency)
     if (RX_freq_check(Frequency))
         return -1;
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    /* F Lock is fixed to CN HAM in the RailRadio build. */
+    if (Frequency >= 40900000 && Frequency < 41000000)
+        return 0;
+    if (Frequency >= 14400000 && Frequency < 14800000)
+        return 0;
+    if (Frequency >= 43000000 && Frequency < 44000000)
+        return 0;
+    return -1;
+#else
     switch (gSetting_F_LOCK)
     {
         case F_LOCK_DEF:
@@ -281,6 +291,7 @@ int32_t TX_freq_check(const uint32_t Frequency)
 
     // dis-allowed TX frequency
     return -1;
+#endif
 }
 
 int32_t RX_freq_check(const uint32_t Frequency)

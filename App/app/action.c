@@ -92,7 +92,9 @@ void ACTION_Msg(void);
 #endif
 void ACTION_Band(void);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
+#endif
 
 #ifdef ENABLE_FEAT_K10_GPS
 // UV-K10 Pro: GNSS on/off from a side key. ACTION_IsAvailable() rejects this
@@ -304,6 +306,7 @@ void ACTION_Monitor(void)
         gRequestDisplayScreen = gScreenToDisplay;
 }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 void ACTION_Scan(bool bRestart)
 {
     (void)bRestart;
@@ -383,6 +386,7 @@ void ACTION_Scan(bool bRestart)
 
     gUpdateStatus = true;
 }
+#endif
 
 
 void ACTION_SwitchDemodul(void)
@@ -965,12 +969,14 @@ void ACTION_RxA(void)
 }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 void ACTION_Ptt(void)
 {
     gSetting_set_ptt_session = !gSetting_set_ptt_session;
 
     ACTION_Update();
 }
+#endif
 
 void ACTION_Wn(void)
 {

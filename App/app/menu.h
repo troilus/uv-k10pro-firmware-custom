@@ -24,9 +24,11 @@
 #endif
 
 extern uint8_t gUnlockAllTxConfCnt;
+#ifndef ENABLE_RAIL_SLIM_MENU
 extern bool     gScanMixEditorActive;
 extern uint8_t  gScanMixEditorCursor;
 extern uint32_t gScanMixEditorMask;
+#endif
 extern bool     gRgbMenuEditorActive;
 extern bool     gRgbMenuLabelVisible;
 extern uint8_t  gRgbMenuChannel;

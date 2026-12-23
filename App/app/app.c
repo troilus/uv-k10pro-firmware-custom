@@ -651,6 +651,7 @@ static void HandleReceive(void)
     else
         Mode = END_OF_RX_MODE_END;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (!gEndOfRxDetectedMaybe         &&
          Mode == END_OF_RX_MODE_SKIP   &&
          gNextTimeslice40ms            &&
@@ -659,6 +660,7 @@ static void HandleReceive(void)
          BK4819_GetCTCType() == 1)
         Mode = END_OF_RX_MODE_TTE;
     else
+#endif
         gNextTimeslice40ms = false;
 
 Skip:
@@ -749,6 +751,7 @@ Skip:
 
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case END_OF_RX_MODE_TTE:
             if (gEeprom.TAIL_TONE_ELIMINATION) {
                 AUDIO_AudioPathOff();
@@ -759,6 +762,7 @@ Skip:
                 gEnableSpeaker        = false;
             }
             break;
+#endif
     }
 }
 
@@ -1344,10 +1348,14 @@ void APP_HandleEndTransmission(void) {
     else {
         APP_EndTransmission();
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+        FUNCTION_Select(FUNCTION_FOREGROUND);
+#else
         if (gEeprom.REPEATER_TAIL_TONE_ELIMINATION == 0)
             FUNCTION_Select(FUNCTION_FOREGROUND);
         else
             gRTTECountdown_10ms = gEeprom.REPEATER_TAIL_TONE_ELIMINATION * 10;
+#endif
     }
 
     gFlagEndTransmission = false;
@@ -2531,7 +2539,9 @@ void APP_TimeSlice500ms(void)
 
         if (exit_menu) {
             gMenuCountdown = 0;
+#ifndef ENABLE_RAIL_SLIM_MENU
             gScanMixEditorActive = false;
+#endif
             MENU_CancelRgbEditor();
 
             const int m = UI_MENU_GetCurrentMenuId();
@@ -3053,10 +3063,14 @@ static void ProcessKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         else if (bKeyHeld != bKeyPressed) {
             TX1750_Off();
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+            FUNCTION_Select(FUNCTION_FOREGROUND);
+#else
             if (gEeprom.REPEATER_TAIL_TONE_ELIMINATION == 0)
                 FUNCTION_Select(FUNCTION_FOREGROUND);
             else
                 gRTTECountdown_10ms = gEeprom.REPEATER_TAIL_TONE_ELIMINATION * 10;
+#endif
 
             if (Key == KEY_PTT)
                 gPttWasPressed  = true;

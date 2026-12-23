@@ -1064,7 +1064,9 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
             #endif
 
             gFlagRefreshSetting = true;
+#ifndef ENABLE_RAIL_SLIM_MENU
             gScanMixEditorActive = false;
+#endif
             gRequestDisplayScreen = DISPLAY_MENU;
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
             gMenuLevel  = MENU_LEVEL_CAT;

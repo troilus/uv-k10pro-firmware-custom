@@ -23,6 +23,7 @@
 #include "ui/helper.h"
 #include "ui/scanner.h"
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 void UI_DisplayScanner(void)
 {
     char String[16];
@@ -73,3 +74,8 @@ void UI_DisplayScanner(void)
 
     ST7565_BlitFullScreen();
 }
+#else
+void UI_DisplayScanner(void)
+{
+}
+#endif

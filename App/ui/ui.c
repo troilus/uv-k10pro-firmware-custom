@@ -91,7 +91,9 @@ void GUI_SelectNextDisplay(GUI_DisplayType_t Display)
 
         gInputBoxIndex       = 0;
         gIsInSubMenu         = false;
+#ifndef ENABLE_RAIL_SLIM_MENU
         gCssBackgroundScan   = false;
+#endif
         gScanStateDir        = SCAN_OFF;
         gAskForConfirmation  = 0;
         gAskToSave           = false;

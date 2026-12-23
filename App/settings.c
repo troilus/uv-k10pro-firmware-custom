@@ -445,6 +445,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     // 0F18..0F1F
     PY25Q16_ReadBuffer(0x00A130, Data, 8);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     gEeprom.SCAN_LIST_DEFAULT =
             (((Data[0] & 0x7F) >= 1) && ((Data[0] & 0x7F) <= SCAN_LIST_MODE_MIX))
                 ? (Data[0] & 0x7F)
@@ -458,11 +459,13 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     gEeprom.SCANLIST_PRIORITY_CH[1] =
             (uint16_t)Data[3] |
             ((uint16_t)Data[4] << 8);
+#endif
 
     gEeprom.CHAN_1_CALL =
             (uint16_t)Data[5] |
             ((uint16_t)Data[6] << 8);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     // 0F58..0F5F
     PY25Q16_ReadBuffer(SETTINGS_SCAN_MIX_ADDR, Data, 8);
     if (Data[3] == 'M' && Data[4] == 'I' && Data[5] == 'X' && Data[6] == 1) {
@@ -475,9 +478,11 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     } else {
         gEeprom.SCAN_LIST_MIX_MASK = SCAN_LIST_MIX_MASK_ALL;
     }
+#endif
 
     // 0F40..0F47
     PY25Q16_ReadBuffer(0x00A150, Data, 8);
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_CN
     gSetting_F_LOCK            = (Data[0] < F_LOCK_LEN) ? Data[0] : F_LOCK_CN;
 #else
@@ -485,6 +490,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #endif
 #ifdef ENABLE_FEAT_F4HWN_CN_TX_LOCK
     gSetting_F_LOCK            = F_LOCK_CN;    // [CN] F Lock forced to CN HAM on every boot
+#endif
 #endif
 #ifndef ENABLE_FEAT_F4HWN
     gSetting_350TX             = (Data[1] < 2) ? Data[1] : false;  // was true
@@ -504,7 +510,9 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #endif
 
     //gSetting_TX_EN             = (Data[7] & (1u << 0)) ? true : false;
+#ifndef ENABLE_RAIL_SLIM_MENU
     gSetting_live_DTMF_decoder = !!(Data[7] & (1u << 1));
+#endif
     gSetting_battery_text      = (((Data[7] >> 2) & 3u) <= 2) ? (Data[7] >> 2) & 3 : 2;
     #ifdef ENABLE_AUDIO_BAR
         gSetting_mic_bar       = !!(Data[7] & (1u << 4));
@@ -581,14 +589,21 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         // TODO: address TBD
         PY25Q16_ReadBuffer(0x00A158, Data, 8);
         const uint8_t set_ptt_scn_sav = Data[7] & 0x0F;
-        const bool set_ptt_scn_sav_erased = Data[7] == 0xFF;
+    const bool set_ptt_scn_sav_erased = Data[7] == 0xFF;
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
         const bool set_ptt_scn_sav_valid = !set_ptt_scn_sav_erased && set_ptt_scn_sav < (SET_SAV_LEN << 2);
 #else
         const bool set_ptt_scn_sav_valid = !set_ptt_scn_sav_erased && set_ptt_scn_sav < 4;
 #endif
+#else
+        (void)set_ptt_scn_sav;
+        (void)set_ptt_scn_sav_erased;
+#endif
         gSetting_set_pwr = (((Data[7] & 0xF0) >> 4) < 7) ? ((Data[7] & 0xF0) >> 4) : 0;
+#ifndef ENABLE_RAIL_SLIM_MENU
         gSetting_set_ptt = set_ptt_scn_sav_valid ? (set_ptt_scn_sav & 0x01) : 0;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
         gSetting_set_scn = set_ptt_scn_sav_valid ? ((set_ptt_scn_sav & 0x02) == 0) : 0;
 #endif
@@ -596,8 +611,10 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gSetting_set_sav = set_ptt_scn_sav_valid ? ((set_ptt_scn_sav >> 2) & 0x03) : SET_SAV_OFF;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         gSetting_set_tot = (((Data[6] & 0xF0) >> 4) < 4) ? ((Data[6] & 0xF0) >> 4) : 0;
         gSetting_set_eot = (((Data[6] & 0x0F)) < 4) ? ((Data[6] & 0x0F)) : 0;
+#endif
 
         /*
         int tmp = ((Data[5] & 0xF0) >> 4);
@@ -621,9 +638,11 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #else
         gSetting_set_inv = 0;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         gSetting_set_lck = (Data[2] < SET_LCK_LEN) ? Data[2] : SET_LCK_KEYS;
         gSetting_set_met = (tmp >> 2) & 0x01;
         gSetting_set_gui = (tmp >> 3) & 0x01;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         gSetting_set_fnt = (Data[3] < FONT_VARIANT_COUNT)
                          ? Data[3]
@@ -637,28 +656,22 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gSetting_set_ctr = 10;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         gSetting_set_tmr = Data[4] & 0x01;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_SLEEP
         gSetting_set_off = (Data[4] >> 1) > 120 ? 60 : (Data[4] >> 1); 
 #endif
 
         // And set special session settings for actions
+#ifndef ENABLE_RAIL_SLIM_MENU
         gSetting_set_ptt_session = gSetting_set_ptt;
+#endif
     #endif
 
 #ifdef ENABLE_RAIL_SLIM_MENU
     /* RailRadio slim build: removed features keep fixed values regardless of
      * whatever an older EEPROM or another firmware stored. */
-    gSetting_F_LOCK                    = F_LOCK_CN;
-    gSetting_set_lck                   = SET_LCK_PTT;
-    gSetting_set_met                   = 1;
-    gSetting_set_gui                   = 1;
-    gSetting_set_ptt                   = 0;
-    gSetting_set_ptt_session           = false;
-    gSetting_set_tot                   = 0;
-    gSetting_set_eot                   = 0;
-    gSetting_set_tmr                   = 0;
-    gSetting_live_DTMF_decoder         = false;
     gEeprom.MIC_SENSITIVITY            = 8;
     gEeprom.TAIL_TONE_ELIMINATION      = false;
     gEeprom.REPEATER_TAIL_TONE_ELIMINATION = 0;

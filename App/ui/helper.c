@@ -38,6 +38,7 @@ static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_TRIPLE_WATCH]         = "TRIPLE WATCH",
     [UI_TEXT_QUAD_WATCH]           = "QUAD WATCH",
     [UI_TEXT_UNLOCK_KEYBOARD]      = "UNLOCK KEYBOARD",
+#ifndef ENABLE_RAIL_SLIM_MENU
     [UI_TEXT_SCANNER_SAVE_PROMPT]  = "Save?",
     [UI_TEXT_SCANNER_SAVE_PREFIX]  = "Save:",
     [UI_TEXT_SCANNER_SEARCH_FREQ]  = "Search Freq",
@@ -47,6 +48,7 @@ static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_SCANNER_FREQ_UNKNOWN] = "Freq:---.-----",
     [UI_TEXT_SCANNER_TONE_UNKNOWN] = "Tone:---",
     [UI_TEXT_SCANNER_TONE_NONE]    = "Tone:None",
+#endif
     [UI_TEXT_APP_TITLE]            = "F4HWN APPS",
     [UI_TEXT_APP_ERROR]            = "APP ERROR",
     [UI_TEXT_PRESS_ANY_KEY]        = "Press any key",

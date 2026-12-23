@@ -75,9 +75,11 @@ static uint8_t gRalPosEditLen;
 
 
 uint8_t gUnlockAllTxConfCnt;
+#ifndef ENABLE_RAIL_SLIM_MENU
 bool     gScanMixEditorActive;
 uint8_t  gScanMixEditorCursor;
 uint32_t gScanMixEditorMask;
+#endif
 bool     gRgbMenuEditorActive;
 bool     gRgbMenuLabelVisible = true;
 uint8_t  gRgbMenuChannel;
@@ -209,6 +211,7 @@ static void MENU_ApplyConfigBank(uint8_t bank)
 }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 static void MENU_OpenScanMixEditor(void)
 {
     gScanMixEditorMask = gEeprom.SCAN_LIST_MIX_MASK & SCAN_LIST_MIX_MASK_ALL;
@@ -240,6 +243,7 @@ static void MENU_SaveScanMixEditor(void)
     gRequestSaveSettings = true;
     gRequestDisplayScreen = DISPLAY_MENU;
 }
+#endif
 
 #ifdef ENABLE_F_CAL_MENU
     void writeXtalFreqCal(const int32_t value, const bool update_eeprom)
@@ -269,6 +273,7 @@ static void MENU_SaveScanMixEditor(void)
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 void MENU_StartCssScan(void)
 {
     SCANNER_Start(true);
@@ -303,6 +308,11 @@ void MENU_StopCssScan(void)
     gUpdateDisplay = true;
     gUpdateStatus = true;
 }
+#else
+void MENU_StartCssScan(void) {}
+void MENU_CssScanFound(void) {}
+void MENU_StopCssScan(void) {}
+#endif
 
 // Access object representations through unsigned char; all entries are bytes.
 // Boolean settings only accept 0/1 after the common range clamp.
@@ -329,7 +339,7 @@ static const MenuSetting gMenuSettings[] = {
 #undef MENU_SETTING
 };
 
-#ifndef ENABLE_FEAT_F4HWN_APRS
+#if !defined(ENABLE_FEAT_F4HWN_APRS) && !defined(ENABLE_RAIL_SLIM_MENU)
 /* The APRS_OPT_* flag of an APRS menu without the APRS service. */
 static uint8_t MENU_AprsOption(uint8_t menu_id)
 {
@@ -341,6 +351,7 @@ static uint8_t MENU_AprsOption(uint8_t menu_id)
 bool MENU_IsUnavailable(uint8_t menu_id)
 {
     switch (menu_id) {
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifndef APRS_OPTIONS_AVAILABLE
     case MENU_APRS:
     case MENU_APRS_ACK:
@@ -350,6 +361,7 @@ bool MENU_IsUnavailable(uint8_t menu_id)
 #ifndef ENABLE_FEAT_F4HWN_RESCUE_OPS
     case MENU_SET_KEY:
         return true;    // no RescueOps
+#endif
 #endif
     case MENU_GPS:
     case MENU_GPS_TZ:
@@ -429,9 +441,11 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 
     switch (menu_id)
     {
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_KEYHELP:
             *pMax = 4;
             break;
+#endif
 
         case MENU_KEYMAP:
             *pMax = K10_KEYPAD_MAP_K10;
@@ -462,6 +476,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = 10;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_F_LOCK:
             //*pMin = 0;
 #if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
@@ -471,6 +486,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = ARRAY_SIZE(gSubMenu_F_LOCK) - 1;
 #endif
             break;
+#endif
 
         case MENU_TXP:
             //*pMin = 0;
@@ -528,10 +544,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             break;
 
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_CFG:
             //*pMin = 0;
             *pMax = MB_BANK_COUNT - 1;
             break;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
         case MENU_CPY_CFG:   /* every bank but the active one (MB_CopyTarget) */
             *pMax = MB_BANK_COUNT - 2;
@@ -539,17 +557,23 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 #endif
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_COMPAND:
+#endif
         case MENU_ABR_ON_TX_RX:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_RX_TX) - 1;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_BCL:
+#endif
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_DCD:
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_D_LIVE_DEC:
+#endif
         #ifdef ENABLE_NOAA
             case MENU_NOAA_S:
         #endif
@@ -562,8 +586,10 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 #ifndef ENABLE_FEAT_F4HWN
         case MENU_SCREN:
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN
         case MENU_S_PRI:
+#endif
 #endif
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_OFF_ON) - 1;
@@ -598,6 +624,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = MR_CHANNEL_LAST;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI_CH_1:
         case MENU_S_PRI_CH_2:
             //*pMin = 0;
@@ -623,6 +650,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMin = 3;
             *pMax = 99;
             break;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_LIST:
@@ -689,6 +717,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
             *pMax = GPS_TZ_COUNT - 1;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_APRS:
         case MENU_APRS_ACK:
         case MENU_APRS_BCN:
@@ -697,15 +726,18 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 #endif
             *pMax = 1;
             break;
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN
         case MENU_SET_PWR:
             *pMax = ARRAY_SIZE(gSubMenu_SET_PWR) - 1;
             break;
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_PTT:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_SET_PTT) - 1;
             break;
+#endif
         case MENU_TX_LOCK:
 #if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
             *pMin = 1;              // [CN] locked to ON
@@ -740,10 +772,12 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
                 *pMax = ARRAY_SIZE(gSubMenu_SET_NFM) - 1;
                 break;
         #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
             case MENU_SET_KEY:
                 //*pMin = 0;
                 *pMax = 4;
                 break;
+#endif
 #endif
 
         case MENU_VOL: {
@@ -903,10 +937,12 @@ void MENU_AcceptSetting(void)
             return;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_BCL:
             gTxVfo->BUSY_CHANNEL_LOCK = gSubMenuSelection;
             gRequestSaveChannel       = 1;
             return;
+#endif
 
         case MENU_MEM_CH:
             gTxVfo->CHANNEL_SAVE = gSubMenuSelection;
@@ -934,6 +970,7 @@ void MENU_AcceptSetting(void)
             SETTINGS_SaveMyCall(edit);
             return;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI_CH_1:
             gEeprom.SCANLIST_PRIORITY_CH[0] = gSubMenuSelection;
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
@@ -947,6 +984,7 @@ void MENU_AcceptSetting(void)
             gFlagReconfigureVfos = true;
 #endif
             break;
+#endif
 
         #ifdef ENABLE_VOX
             case MENU_VOX:
@@ -1018,6 +1056,7 @@ void MENU_AcceptSetting(void)
             gKeyLockCountdown        = gEeprom.AUTO_KEYPAD_LOCK * 30; // 15 seconds step
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_LIST_CH:
             gTxVfo->SCANLIST_PARTICIPATION = gSubMenuSelection;
             SETTINGS_UpdateChannel(gTxVfo->CHANNEL_SAVE, gTxVfo, true);
@@ -1038,11 +1077,13 @@ void MENU_AcceptSetting(void)
             gFlagResetVfos    = true;
 //          gRequestSaveChannel = 1;
             return;
+#endif
 
         case MENU_1_CALL:
             gEeprom.CHAN_1_CALL = gSubMenuSelection;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI:
             gEeprom.SCAN_LIST_ENABLED = gSubMenuSelection;
             break;
@@ -1055,6 +1096,7 @@ void MENU_AcceptSetting(void)
             gTxVfo->DTMF_PTT_ID_TX_MODE = gSubMenuSelection;
             gRequestSaveChannel         = 1;
             return;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_DCD:
@@ -1064,10 +1106,8 @@ void MENU_AcceptSetting(void)
             return;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_D_LIVE_DEC:
-#ifdef ENABLE_RAIL_SLIM_MENU
-            break;
-#else
             gSetting_live_DTMF_decoder = gSubMenuSelection;
             gDTMF_RX_live_timeout = 0;
             DTMF_clear_input_box_memory();
@@ -1131,6 +1171,7 @@ void MENU_AcceptSetting(void)
             break;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_F_LOCK: {
 #if defined(ENABLE_FEAT_F4HWN_CN) && defined(ENABLE_FEAT_F4HWN_CN_TX_LOCK)
             return;                 // [CN] locked: F Lock stays CN HAM, no save
@@ -1156,6 +1197,7 @@ void MENU_AcceptSetting(void)
             #endif
             break;
         }
+#endif
 #ifndef ENABLE_FEAT_F4HWN
         case MENU_200TX:
             gSetting_200TX = gSubMenuSelection;
@@ -1301,6 +1343,7 @@ void MENU_AcceptSetting(void)
             break;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
         case MENU_RF_LOG:
             RXTX_LOG_SetEnabled(gSubMenuSelection != 0);
@@ -1318,16 +1361,19 @@ void MENU_AcceptSetting(void)
             APRS_SetBackgroundBeacon(gSubMenuSelection != 0);
             break;
 #endif
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN
         case MENU_SET_PWR:
             gSetting_set_pwr = gSubMenuSelection;
             gRequestSaveChannel = 1;
             break;
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_PTT:
             gSetting_set_ptt = gSubMenuSelection;
             gSetting_set_ptt_session = gSetting_set_ptt; // Special for action
             break;
+#endif
         case MENU_SET_INV:
             gSetting_set_inv = gSubMenuSelection;
             break;
@@ -1353,7 +1399,7 @@ void MENU_AcceptSetting(void)
                 RADIO_SetupRegisters(true);
                 break;
         #endif
-        #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
+        #if defined(ENABLE_FEAT_F4HWN_RESCUE_OPS) && !defined(ENABLE_RAIL_SLIM_MENU)
             case MENU_SET_KEY:
                 gEeprom.SET_KEY = gSubMenuSelection;
                 break;
@@ -1412,11 +1458,13 @@ static void MENU_ClampSelection(int8_t Direction)
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (UI_MENU_GetCurrentMenuId() == MENU_S_LIST)
     {
         gSubMenuSelection = RADIO_GetAdjacentScanList(gSubMenuSelection, Direction);
         return;
     }
+#endif
 
     if (!MENU_GetLimits(UI_MENU_GetCurrentMenuId(), &Min, &Max))
     {
@@ -1439,9 +1487,11 @@ void MENU_ShowCurrentSetting(void)
     }
     switch (menu_id)
     {
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_KEYHELP:
             gSubMenuSelection = 0;
             break;
+#endif
 
         case MENU_KEYMAP:
             gSubMenuSelection = gK10KeypadMap;
@@ -1479,9 +1529,11 @@ void MENU_ShowCurrentSetting(void)
             break;
 
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_CFG:
             gSubMenuSelection = MB_GetActiveBank();
             break;
+#endif
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
         case MENU_CPY_CFG:   /* the bank after the active one, M after the last */
             gSubMenuSelection = MB_GetActiveBank() < MB_BANK_COUNT - 1u ?
@@ -1497,11 +1549,13 @@ void MENU_ShowCurrentSetting(void)
             uint8_t code = gTxVfo->freq_config_RX.Code;
             int menuid = UI_MENU_GetCurrentMenuId();
 
+#ifndef ENABLE_RAIL_SLIM_MENU
             if(gScanUseCssResult) {
                 gScanUseCssResult = false;
                 type = gScanCssResultType;
                 code = gScanCssResultCode;
             }
+#endif
             if((menuid==MENU_R_CTCS) ^ (type==CODE_TYPE_CONTINUOUS_TONE)) { //not the same type
                 gSubMenuSelection = 0;
                 break;
@@ -1559,9 +1613,11 @@ void MENU_ShowCurrentSetting(void)
             break;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_BCL:
             gSubMenuSelection = gTxVfo->BUSY_CHANNEL_LOCK;
             break;
+#endif
 
         case MENU_MEM_CH:
             #if 0
@@ -1629,6 +1685,7 @@ void MENU_ShowCurrentSetting(void)
             gSubMenuSelection = gEeprom.AUTO_KEYPAD_LOCK;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_LIST_CH:
             gSubMenuSelection = gTxVfo->SCANLIST_PARTICIPATION;
             break;
@@ -1640,11 +1697,13 @@ void MENU_ShowCurrentSetting(void)
         case MENU_COMPAND:
             gSubMenuSelection = gTxVfo->Compander;
             return;
+#endif
 
         case MENU_1_CALL:
             gSubMenuSelection = gEeprom.CHAN_1_CALL;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI:
             gSubMenuSelection = gEeprom.SCAN_LIST_ENABLED;
             break;
@@ -1664,6 +1723,7 @@ void MENU_ShowCurrentSetting(void)
         case MENU_PTT_ID:
             gSubMenuSelection = gTxVfo->DTMF_PTT_ID_TX_MODE;
             break;
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_DCD:
@@ -1674,9 +1734,11 @@ void MENU_ShowCurrentSetting(void)
             gSubMenuSelection = gDTMF_chosen_contact + 1;
             break;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_D_LIVE_DEC:
             gSubMenuSelection = gSetting_live_DTMF_decoder;
             break;
+#endif
 
         case MENU_PONMSG:
 #ifdef ENABLE_FEAT_F4HWN
@@ -1714,9 +1776,11 @@ void MENU_ShowCurrentSetting(void)
             break;
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_F_LOCK:
             gSubMenuSelection = gSetting_F_LOCK;
             break;
+#endif
 
 #ifndef ENABLE_FEAT_F4HWN
         case MENU_200TX:
@@ -1847,6 +1911,7 @@ void MENU_ShowCurrentSetting(void)
         }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
         case MENU_RF_LOG:
             gSubMenuSelection = RXTX_LOG_IsEnabled();
@@ -1871,14 +1936,17 @@ void MENU_ShowCurrentSetting(void)
                                  MENU_AprsOption(menu_id)) != 0u;
             break;
 #endif
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN
         case MENU_SET_PWR:
             gSubMenuSelection = gSetting_set_pwr;
             break;
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_PTT:
             gSubMenuSelection = gSetting_set_ptt_session;
             break;
+#endif
         case MENU_SET_INV:
             gSubMenuSelection = gSetting_set_inv;
             break;
@@ -1900,9 +1968,11 @@ void MENU_ShowCurrentSetting(void)
                 gSubMenuSelection = gSetting_set_nfm;
                 break;
         #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
             case MENU_SET_KEY:
                 gSubMenuSelection = gEeprom.SET_KEY;
                 break;
+#endif
         case MENU_TX_LOCK:
             gSubMenuSelection = gTxVfo->TX_LOCK;
             break;
@@ -1995,6 +2065,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
     gBeepToPlay = BEEP_1KHZ_60MS_OPTIONAL;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScanMixEditorActive)
     {
         if (bKeyHeld)
@@ -2014,6 +2085,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         }
         return;
     }
+#endif
 
     if (MENU_IsTextMenu() && edit_index >= 0)
     {   // currently editing the channel name or the callsign
@@ -2211,8 +2283,10 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
     if (m == MENU_MEM_CH ||
         m == MENU_DEL_CH ||
         m == MENU_1_CALL ||
+#ifndef ENABLE_RAIL_SLIM_MENU
         m == MENU_S_PRI_CH_1 ||
         m == MENU_S_PRI_CH_2 ||
+#endif
         m == MENU_MEM_NAME)
     {   // enter 4-digit channel number
 
@@ -2243,6 +2317,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
         return;
     }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (m == MENU_S_LIST)
     {
         if (gInputBoxIndex < 2)
@@ -2261,6 +2336,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
             gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
         return;
     }
+#endif
 
     if (MENU_GetLimits(UI_MENU_GetCurrentMenuId(), &Min, &Max))
     {
@@ -2304,6 +2380,7 @@ static void MENU_Key_0_to_9(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
 static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
 {
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScanMixEditorActive)
     {
         if (bKeyHeld || !bKeyPressed)
@@ -2313,6 +2390,7 @@ static void MENU_Key_EXIT(bool bKeyPressed, bool bKeyHeld)
         MENU_SaveScanMixEditor();
         return;
     }
+#endif
 
     if (MENU_IsEditingName())
     {
@@ -2459,6 +2537,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScanMixEditorActive)
     {
         if (!bKeyPressed || bKeyHeld)
@@ -2476,6 +2555,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
         gRequestDisplayScreen = DISPLAY_MENU;
         return;
     }
+#endif
 
     if (!bKeyPressed || (bKeyHeld && (!MENU_IsEditingName() || gAskForConfirmation)))
         return;
@@ -2512,6 +2592,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
             if (m != MENU_SCR)
                 gAnotherVoiceID = MenuList[UI_MENU_GetViewIndex(gMenuCursor)].voice_id;
         #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         if (m == MENU_UPCODE 
             || m == MENU_DWCODE 
 #ifdef ENABLE_DTMF_CALLING 
@@ -2519,6 +2600,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
 #endif
             )
             return;
+#endif
         #if 1
             if (m == MENU_DEL_CH || m == MENU_MEM_NAME)
                 if (!RADIO_CheckValidChannel(gSubMenuSelection, false, 0))
@@ -2592,12 +2674,14 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
         }
     }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (UI_MENU_GetCurrentMenuId() == MENU_S_LIST &&
         gSubMenuSelection == SCAN_LIST_MODE_MIX)
     {
         MENU_OpenScanMixEditor();
         return;
     }
+#endif
 
     // exiting the sub menu
 
@@ -2608,10 +2692,12 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
         if (m == MENU_RESET  ||
             m == MENU_MEM_CH ||
             m == MENU_DEL_CH ||
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
             m == MENU_SET_CFG ||
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
             m == MENU_CPY_CFG ||
+#endif
 #endif
 #endif
             m == MENU_MEM_NAME ||
@@ -2643,6 +2729,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
                             NVIC_SystemReset();
                         #endif
                     }
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
                     else if (m == MENU_CPY_CFG)
@@ -2705,6 +2792,7 @@ static void MENU_Key_MENU(const bool bKeyPressed, const bool bKeyHeld)
                         #endif
 #endif
                     }
+#endif
 #endif
 
                     gFlagAcceptSetting  = true;
@@ -2792,6 +2880,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
     if (!bKeyPressed)
         return;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScanMixEditorActive)
     {
         if (!bKeyHeld) {
@@ -2806,6 +2895,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
         gRequestDisplayScreen = DISPLAY_MENU;
         return;
     }
+#endif
 
     if (!bKeyHeld) {
         gInputBoxIndex = 0;
@@ -2917,8 +3007,10 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
     {
         case MENU_DEL_CH:
         case MENU_1_CALL:
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI_CH_1:
-        case MENU_S_PRI_CH_2:            
+        case MENU_S_PRI_CH_2:
+#endif
         case MENU_MEM_NAME:
             bCheckScanList = false;
             break;
@@ -2929,6 +3021,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
             return;
     }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if(m == MENU_S_PRI_CH_1 || m == MENU_S_PRI_CH_2)
     {
         static int16_t last;
@@ -2966,6 +3059,7 @@ static void MENU_Key_UP_DOWN(bool bKeyPressed, bool bKeyHeld, int8_t Direction)
         gRequestDisplayScreen = DISPLAY_MENU;
     }
     else
+#endif
     {
         Channel = RADIO_FindNextChannel(gSubMenuSelection + Direction, Direction, bCheckScanList, VFO);
         if (Channel != 0xFFFF)

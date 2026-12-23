@@ -179,6 +179,7 @@ const char gModulationStr[MODULATION_UKNOWN][4] = {
     }
 #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 bool RADIO_IsChannelInScanList(uint8_t channelScanList, uint8_t scanList)
 {
     if (scanList < 1 || scanList > SCAN_LIST_MODE_MIX)
@@ -267,6 +268,7 @@ void RADIO_NextValidList(int8_t direction)
         gEeprom.SCAN_LIST_DEFAULT = SCAN_LIST_MODE_ALL;
     }
 }
+#endif
 
 bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList)
 {
@@ -281,6 +283,10 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
         return false;
     if (att->band > BAND7_470MHz)
         return false;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    (void)scanList;
+    return true;
+#else
     if (!checkScanList)
         return true;
     if (!RADIO_IsChannelInScanList(att->scanlist, scanList)) {
@@ -298,6 +304,7 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
     }
     
     return true;
+#endif
 }
 
 uint16_t RADIO_FindNextChannel(uint16_t Channel, int8_t Direction, bool bCheckScanList, uint8_t VFO)
@@ -1112,7 +1119,9 @@ void RADIO_SetupRegisters(bool switchToForeground)
     }
 
     // RX expander
+#ifndef ENABLE_RAIL_SLIM_MENU
     BK4819_SetCompander(RADIO_IsRxCompanderOn(gRxVfo) ? gRxVfo->Compander : 0);
+#endif
 
 #ifndef ENABLE_RAIL_SLIM_MENU
     BK4819_EnableDTMF();
@@ -1210,7 +1219,9 @@ static void RADIO_SetTxParametersEx(bool fm)
     BK4819_SetFrequency(gCurrentVfo->pTX->Frequency);
 
     // TX compressor
+#ifndef ENABLE_RAIL_SLIM_MENU
     BK4819_SetCompander((gRxVfo->Modulation == MODULATION_FM && (gRxVfo->Compander == 1 || gRxVfo->Compander >= 3)) ? gRxVfo->Compander : 0);
+#endif
 
     BK4819_PrepareTransmit();
 
@@ -1261,7 +1272,12 @@ void RADIO_PrepareTx(void)
 // RX expander active on this VFO (Compnd RX or TX+RX, FM only)
 bool RADIO_IsRxCompanderOn(const VFO_Info_t *pInfo)
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    (void)pInfo;
+    return false;
+#else
     return pInfo->Modulation == MODULATION_FM && pInfo->Compander >= 2;
+#endif
 }
 
 void RADIO_SetModulation(ModulationMode_t modulation)
@@ -1468,9 +1484,11 @@ void RADIO_PrepareTX(void)
     } else if (SerialConfigInProgress()) {
         // TX is disabled or config upload/download in progress
         State = VFO_STATE_TX_DISABLE;
+#ifndef ENABLE_RAIL_SLIM_MENU
     } else if (gCurrentVfo->BUSY_CHANNEL_LOCK && gCurrentFunction == FUNCTION_RECEIVE) {
         // busy RX'ing a station
         State = VFO_STATE_BUSY;
+#endif
     } else if (gBatteryDisplayLevel == 0) {
         // charge your battery !git co
         State = VFO_STATE_BAT_LOW;
@@ -1574,6 +1592,7 @@ void RADIO_PrepareTX(void)
 #endif
 }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 void RADIO_SendCssTail(void)
 {
     if (gEeprom.TAIL_TONE_ELIMINATION) {
@@ -1590,6 +1609,7 @@ void RADIO_SendCssTail(void)
         SYSTEM_DelayMs(200);
     }
 }
+#endif
 
 void RADIO_SendEndOfTransmission(void)
 {
@@ -1608,7 +1628,9 @@ void RADIO_SendEndOfTransmission(void)
 #endif
 
     // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
+#ifndef ENABLE_RAIL_SLIM_MENU
     RADIO_SendCssTail();
+#endif
     RADIO_SetupRegisters(false);
 }
 
@@ -1618,6 +1640,8 @@ void RADIO_PrepareCssTX(void)
 
     SYSTEM_DelayMs(200);
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     RADIO_SendCssTail();
+#endif
     RADIO_SetupRegisters(true);
 }

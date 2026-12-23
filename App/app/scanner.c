@@ -28,6 +28,7 @@
 #include "ui/inputbox.h"
 #include "ui/ui.h"
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 DCS_CodeType_t    gScanCssResultType;
 uint8_t           gScanCssResultCode;
 bool              gScanSingleFrequency; // scan CTCSS/DCS codes for current frequency
@@ -620,3 +621,36 @@ bool SCANNER_IsScanning(void)
 {
     return gCssBackgroundScan || (gScreenToDisplay == DISPLAY_SCANNER);
 }
+#else
+/* RailRadio slim build: the CTCSS/DCS/close-call scanner is removed. Only the
+ * F + LEFT/RIGHT channel/frequency scan (chFrScanner.c) remains. */
+void SCANNER_ProcessKeys(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
+{
+    (void)Key;
+    (void)bKeyPressed;
+    (void)bKeyHeld;
+}
+
+void SCANNER_Start(bool singleFreq)
+{
+    (void)singleFreq;
+}
+
+void SCANNER_Stop(void)
+{
+}
+
+void SCANNER_TimeSlice10ms(void)
+{
+}
+
+void SCANNER_TimeSlice500ms(void)
+{
+}
+
+#undef SCANNER_IsScanning
+bool SCANNER_IsScanning(void)
+{
+    return false;
+}
+#endif

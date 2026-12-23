@@ -51,7 +51,11 @@ void SCANNER_Start(bool singleFreq);
 void SCANNER_Stop(void);
 void SCANNER_TimeSlice10ms(void);
 void SCANNER_TimeSlice500ms(void);
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define SCANNER_IsScanning() false
+#else
 bool SCANNER_IsScanning(void);
+#endif
 
 #endif
 

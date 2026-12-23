@@ -734,7 +734,9 @@ void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_directi
     CHFRSCANNER_AbortActiveReception();
 
     gNextMrChannel   = gRxVfo->CHANNEL_SAVE;
+#ifndef ENABLE_RAIL_SLIM_MENU
     currentScanList = SCAN_NEXT_CHAN_SCANLIST1;
+#endif
     gScanStateDir    = scan_direction;
 #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
 #ifdef ENABLE_FEAT_F4HWN_SCAN_RSSI
@@ -745,6 +747,7 @@ void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_directi
 
     if (IS_MR_CHANNEL(gNextMrChannel))
     {
+#ifndef ENABLE_RAIL_SLIM_MENU
         bool scanListChanged = false;
 
         if(!RADIO_CheckValidList(gEeprom.SCAN_LIST_DEFAULT)) {
@@ -754,6 +757,7 @@ void CHFRSCANNER_Start(const bool storeBackupSettings, const int8_t scan_directi
 
         if (storeBackupSettings || scanListChanged)
             UI_MAIN_NotifyScanListChanged();
+#endif
 
         // channel mode
         if (storeBackupSettings) {
@@ -855,6 +859,9 @@ void CHFRSCANNER_Found(void)
     ScanFastResetState();
 #endif
 
+#ifdef ENABLE_RAIL_SLIM_MENU
+    gScanPauseDelayIn_10ms = 0;
+#else
     if (gEeprom.SCAN_RESUME_MODE > 80) {
         if (!gScanPauseMode) {
             gScanPauseDelayIn_10ms = scan_pause_delay_in_5_10ms * (gEeprom.SCAN_RESUME_MODE - 80) * 5;
@@ -863,6 +870,7 @@ void CHFRSCANNER_Found(void)
     } else {
         gScanPauseDelayIn_10ms = 0;
     }
+#endif
 
     // gScheduleScanListen is always false...
     gScheduleScanListen = false;
@@ -1021,6 +1029,25 @@ static void NextFreqChannel(void)
 
 static void NextMemChannel(void)
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    const uint16_t prev_chan = gNextMrChannel;
+    uint16_t chan = RADIO_FindNextChannel(gNextMrChannel + gScanStateDir,
+                                          gScanStateDir, true, SCAN_LIST_MODE_ALL);
+    if (chan == 0xFFFF)
+        chan = MR_CHANNEL_FIRST;
+    gNextMrChannel = chan;
+
+    if (gNextMrChannel != prev_chan)
+    {
+        gEeprom.MrChannel[    gEeprom.RX_VFO] = gNextMrChannel;
+        gEeprom.ScreenChannel[gEeprom.RX_VFO] = gNextMrChannel;
+        RADIO_ConfigureChannel(gEeprom.RX_VFO, VFO_CONFIGURE_RELOAD);
+        RADIO_SetupRegisters(true);
+        gUpdateDisplay = true;
+    }
+    gScanPauseDelayIn_10ms = scan_pause_delay_in_3_10ms;
+    return;
+#else
     static uint16_t prev_mr_chan = 0;
     const bool      enabled      = (gEeprom.SCAN_LIST_DEFAULT > 0 && gEeprom.SCAN_LIST_DEFAULT <= SCAN_LIST_MODE_MIX) ? gEeprom.SCAN_LIST_ENABLED : true;
     const int16_t   chan1        = (gEeprom.SCAN_LIST_DEFAULT > 0 && gEeprom.SCAN_LIST_DEFAULT <= SCAN_LIST_MODE_MIX && gEeprom.SCANLIST_PRIORITY_CH[0] != MR_CHANNELS_MAX) ? gEeprom.SCANLIST_PRIORITY_CH[0] : -1;
@@ -1179,4 +1206,5 @@ static void NextMemChannel(void)
         if (++currentScanList >= SCAN_NEXT_NUM)
             currentScanList = SCAN_NEXT_CHAN_SCANLIST1;  // back round we go
 #endif
+#endif /* !ENABLE_RAIL_SLIM_MENU */
 }

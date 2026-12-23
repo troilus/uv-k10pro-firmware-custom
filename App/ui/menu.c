@@ -172,6 +172,7 @@ const char gSubMenu_KEYMAP[][4] FW_ASSET =
     "K10"
 };
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 typedef struct {
     char long_action[11];
     char f_action[11];
@@ -261,6 +262,7 @@ _Static_assert(ARRAY_SIZE(gKeyHelpK1) == ARRAY_SIZE(gKeyHelpK10),
 #undef KEY_HELP_WEATHER
 #undef KEY_HELP_SPECTRUM
 #undef KEY_HELP_F7
+#endif /* !ENABLE_RAIL_SLIM_MENU */
 
 const char* gSubMenu_NA = "N/A";
 
@@ -359,6 +361,7 @@ const char gSubMenu_RESET[][4] FW_ASSET =
     "ALL"
 };
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 const char gSubMenu_F_LOCK[][27] FW_ASSET =
 {
     "DEFAULT+\n137-174\n400-470",
@@ -382,6 +385,7 @@ const char gSubMenu_F_LOCK[][27] FW_ASSET =
     "DISABLE\nALL",
     "UNLOCK\nALL",
 };
+#endif
 
 const char gSubMenu_RX_TX[][6] FW_ASSET =
 {
@@ -631,26 +635,40 @@ static const uint8_t CatChannels[] = {
 #ifdef ENABLE_FEAT_F4HWN_NARROWER
     MENU_SET_NFM,
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
     MENU_BCL, MENU_COMPAND, MENU_AM, MENU_TX_LOCK, MENU_PTT_ID, MENU_LIST_CH,
+#else
+    MENU_AM, MENU_TX_LOCK,
+#endif
     MENU_MEM_CH, MENU_DEL_CH, MENU_MEM_NAME,
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
     MENU_SET_CFG,
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
     MENU_CPY_CFG,
 #endif
 #endif
+#endif
 };
+#ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatScan[]    = {
     MENU_S_LIST, MENU_S_PRI, MENU_S_PRI_CH_1, MENU_S_PRI_CH_2, MENU_SC_REV,
 #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
     MENU_SET_SCN,
 #endif
 };
+#endif
 static const uint8_t CatKeys[]    = {
     MENU_F1SHRT, MENU_F1LONG, MENU_F2SHRT, MENU_F2LONG, MENU_F3SHRT, MENU_F3LONG,
-    MENU_BANDSHRT, MENU_BANDLONG, MENU_MLONG, MENU_AUTOLK, MENU_SET_LCK,
+    MENU_BANDSHRT, MENU_BANDLONG, MENU_MLONG, MENU_AUTOLK,
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_SET_LCK,
     MENU_SET_KEY,
-    MENU_SET_PTT, MENU_1_CALL, MENU_KEYMAP, MENU_KEYHELP,
+    MENU_SET_PTT,
+    MENU_1_CALL, MENU_KEYMAP, MENU_KEYHELP,
+#else
+    MENU_1_CALL, MENU_KEYMAP,
+#endif
 };
 static const uint8_t CatPower[]   = {
     MENU_SAVE, MENU_BAT_TXT,
@@ -663,16 +681,24 @@ static const uint8_t CatPower[]   = {
 };
 static const uint8_t CatDisplay[] = {
     MENU_MDF, MENU_PONMSG, MENU_ABR, MENU_ABR_MIN, MENU_ABR_MAX,
-    MENU_ABR_ON_TX_RX, MENU_SET_CTR, MENU_SET_INV, MENU_SET_MET, MENU_SET_GUI,
+    MENU_ABR_ON_TX_RX, MENU_SET_CTR, MENU_SET_INV,
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_SET_MET, MENU_SET_GUI,
+#endif
     MENU_VOL,
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
     MENU_SET_FNT,
 #endif
     MENU_SET_RGB,
 };
+#ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatTimers[]  = { MENU_TOT, MENU_SET_TOT, MENU_SET_EOT, MENU_SET_TMR };
+#endif
 static const uint8_t CatAudio[]   = {
-    MENU_MIC, MENU_MIC_BAR, MENU_BEEP,
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_MIC, MENU_MIC_BAR,
+#endif
+    MENU_BEEP,
 #ifdef ENABLE_FEAT_F4HWN_VOL
     MENU_SET_VOL,
 #endif
@@ -681,11 +707,17 @@ static const uint8_t CatAudio[]   = {
 #endif
 };
 static const uint8_t CatRadio[]   = {
-    MENU_SQL, MENU_STE, MENU_RP_STE, MENU_ROGER, MENU_VOX, MENU_TDR,
+    MENU_SQL,
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_STE, MENU_RP_STE,
+#endif
+    MENU_ROGER, MENU_VOX, MENU_TDR,
     MENU_MY_CALL,
+#ifndef ENABLE_RAIL_SLIM_MENU
     MENU_APRS, MENU_APRS_ACK, MENU_APRS_BCN,
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
     MENU_RF_LOG,
+#endif
 #endif
 };
 #ifdef ENABLE_FEAT_F4HWN_LBJ
@@ -694,25 +726,37 @@ static const uint8_t CatRail[]    = {
     MENU_LBJPRI, MENU_RALLAT, MENU_RALLON,
 };
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatDtmf[]    = { MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
+#endif
 static const uint8_t CatGps[]     = { MENU_GPS, MENU_GPS_TZ, MENU_GPS_DST };
+#ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_RESET };
+#else
+static const uint8_t CatService[] = { MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_RESET };
+#endif
 
 typedef struct { const uint8_t *ids; uint8_t len; } cat_list_t;
 
 static const cat_list_t CategoryLists[CAT_COUNT] = {
     [CAT_CHANNELS] = { CatChannels, ARRAY_SIZE(CatChannels) },
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_SCAN]     = { CatScan,     ARRAY_SIZE(CatScan)     },
+#endif
     [CAT_KEYS]     = { CatKeys,     ARRAY_SIZE(CatKeys)     },
     [CAT_POWER]    = { CatPower,    ARRAY_SIZE(CatPower)    },
     [CAT_DISPLAY]  = { CatDisplay,  ARRAY_SIZE(CatDisplay)  },
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_TIMERS]   = { CatTimers,   ARRAY_SIZE(CatTimers)   },
+#endif
     [CAT_AUDIO]    = { CatAudio,    ARRAY_SIZE(CatAudio)    },
     [CAT_RADIO]    = { CatRadio,    ARRAY_SIZE(CatRadio)    },
 #ifdef ENABLE_FEAT_F4HWN_LBJ
     [CAT_RAIL]     = { CatRail,     ARRAY_SIZE(CatRail)     },
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_DTMF]     = { CatDtmf,     ARRAY_SIZE(CatDtmf)     },
+#endif
     [CAT_GPS]      = { CatGps,      ARRAY_SIZE(CatGps)      },
     [CAT_SERVICE]  = { CatService,  ARRAY_SIZE(CatService)  },
     [CAT_ALL]      = { NULL, 0 },
@@ -975,6 +1019,7 @@ static void UI_MENU_DrawFixedCapsule(const char *text, uint8_t cap_left,
     }
 }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 static void UI_MENU_DrawKeyHelp(uint8_t page)
 {
     const key_help_entry_t *table = gK10KeypadMap == K10_KEYPAD_MAP_K10
@@ -1038,7 +1083,9 @@ static void UI_MENU_DrawKeyHelp(uint8_t page)
                             false, true);
     }
 }
+#endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
 static void UI_MENU_DrawScanMixSummary(const uint8_t area_x1,
                                        const uint8_t area_x2)
 {
@@ -1095,6 +1142,7 @@ static void UI_MENU_DrawScanMixEditor(void)
             UI_MENU_DrawFixedCapsule("ON", 115, 11, (uint8_t)(line * 8u + 1u));
     }
 }
+#endif
 
 static void UI_MENU_DrawRgbEditor(void)
 {
@@ -1324,12 +1372,14 @@ void UI_DisplayMenu(void)
 
     BACKLIGHT_TurnOn();
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (gScanMixEditorActive)
     {
         UI_MENU_DrawScanMixEditor();
         ST7565_BlitFullScreen();
         return;
     }
+#endif
 
     //#if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
         uint8_t gaugeLine = 0;
@@ -1339,20 +1389,23 @@ void UI_DisplayMenu(void)
 
     switch (m)
     {
+        case MENU_KEYMAP:
+            FW_ASSETS_STRCPY(String, gSubMenu_KEYMAP, gSubMenuSelection);
+            break;
+
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_KEYHELP:
             UI_MENU_DrawKeyHelp(gIsInSubMenu
                               ? (uint8_t)gSubMenuSelection : 0u);
             already_printed = true;
             break;
-
-        case MENU_KEYMAP:
-            FW_ASSETS_STRCPY(String, gSubMenu_KEYMAP, gSubMenuSelection);
-            break;
+#endif
 
         case MENU_SQL:
             sprintf(String, "%d", gSubMenuSelection);
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_MIC:
             {   // display the mic gain in actual dB rather than just an index number
                 const uint8_t mic = gMicGain_dB2[gSubMenuSelection];
@@ -1371,6 +1424,7 @@ void UI_DisplayMenu(void)
                 strcpy(String, gSubMenu_NA);
             #endif
             break;
+#endif
 
         case MENU_STEP: {
             uint16_t step = gStepFrequencyTable[FREQUENCY_GetStepIdxFromSortedIdx(gSubMenuSelection)];
@@ -1476,9 +1530,15 @@ void UI_DisplayMenu(void)
 
         case MENU_ABR:
         case MENU_AUTOLK:
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_TOT:
+#endif
         {
-            if (m != MENU_TOT && gSubMenuSelection == 0)
+            if (
+#ifndef ENABLE_RAIL_SLIM_MENU
+                m != MENU_TOT &&
+#endif
+                gSubMenuSelection == 0)
             {
                 FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, 0);
                 break;
@@ -1498,12 +1558,14 @@ void UI_DisplayMenu(void)
                 seconds *= 3;
                 gaugeMax = 40;
             }
+#ifndef ENABLE_RAIL_SLIM_MENU
             else if (m == MENU_TOT)
             {
                 seconds += 5;
                 gaugeMin = 5;
                 gaugeMax = 179;
             }
+#endif
             sprintf(String, "%02dm:%02ds", seconds / 60, seconds % 60);
             break;
         }
@@ -1522,19 +1584,25 @@ void UI_DisplayMenu(void)
             strcpy(String, gModulationStr[gSubMenuSelection]);
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_COMPAND:
+#endif
         case MENU_ABR_ON_TX_RX:
             MENU_SET_CHOICES(gSubMenu_RX_TX);
             goto copy_menu_choice;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_BCL:
+#endif
         case MENU_BEEP:
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_STE:
         case MENU_D_ST:
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_DCD:
 #endif
         case MENU_D_LIVE_DEC:
+#endif
         #ifdef ENABLE_NOAA
             case MENU_NOAA_S:
         #endif
@@ -1547,14 +1615,16 @@ void UI_DisplayMenu(void)
 #ifndef ENABLE_FEAT_F4HWN
         case MENU_SCREN:
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN
         case MENU_SET_TMR:
         case MENU_S_PRI:
 #endif
+#endif
             MENU_SET_CHOICES(gSubMenu_OFF_ON);
             goto copy_menu_choice;
 
-#if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV)
+#if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV) && !defined(ENABLE_RAIL_SLIM_MENU)
         case MENU_SET_SAV:
             MENU_SET_CHOICES(gSubMenu_SET_SAV);
             goto copy_menu_choice;
@@ -1563,8 +1633,10 @@ void UI_DisplayMenu(void)
         case MENU_MEM_CH:
         case MENU_1_CALL:
         case MENU_DEL_CH:
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_S_PRI_CH_1:
         case MENU_S_PRI_CH_2:
+#endif
         {
             if(gSubMenuSelection == MR_CHANNELS_MAX)
             {
@@ -1657,6 +1729,7 @@ void UI_DisplayMenu(void)
                 break;
         #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SC_REV:
             if(gSubMenuSelection == 0)
             {
@@ -1665,29 +1738,25 @@ void UI_DisplayMenu(void)
             else if(gSubMenuSelection < 81)
             {
                 sprintf(String, "CARRIER\n%02ds:%03dms", ((gSubMenuSelection * 250) / 1000), ((gSubMenuSelection * 250) % 1000));
-                //#if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
-                //ST7565_Gauge(5, 1, 80, gSubMenuSelection);
                 gaugeLine = 5;
                 gaugeMin = 1;
                 gaugeMax = 80;
-                //#endif
             }
             else
             {
                 sprintf(String, "TIMEOUT\n%02dm:%02ds", (((gSubMenuSelection - 80) * 5) / 60), (((gSubMenuSelection - 80) * 5) % 60));
-                //#if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
-                //ST7565_Gauge(5, 80, 104, gSubMenuSelection);
                 gaugeLine = 5;
                 gaugeMin = 80;
                 gaugeMax = 104;
-                //#endif
             }
             break;
+#endif
 
         case MENU_MDF:
             MENU_SET_CHOICES(gSubMenu_MDF);
             goto copy_menu_choice;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_RP_STE:
             if (gSubMenuSelection == 0)
                 FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, 0);
@@ -1704,9 +1773,6 @@ void UI_DisplayMenu(void)
             else if (gSubMenuSelection == 0 && m == MENU_LIST_CH)
                 strcpy(String, "OFF");
             else {
-#ifdef ENABLE_RAIL_SLIM_MENU
-                strcpy(String, "ALL");
-#else
                 const char *name = gListName[gSubMenuSelection - 1];
                 
                 // If first character is empty/invalid, display "N/A"
@@ -1714,15 +1780,16 @@ void UI_DisplayMenu(void)
                     sprintf(String, "%02u", gSubMenuSelection);
                 else
                     sprintf(String, "%02u (%.3s)", gSubMenuSelection, name);
-#endif
             }
             break;
+#endif
             
 #ifdef ENABLE_DTMF_CALLING
         case MENU_ANI_ID:
             strcpy(String, gEeprom.ANI_DTMF_ID);
             break;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_UPCODE:
         case MENU_DWCODE:
         {
@@ -1734,6 +1801,7 @@ void UI_DisplayMenu(void)
             }
             break;
         }
+#endif
 
 #ifdef ENABLE_DTMF_CALLING
         case MENU_D_RSP:
@@ -1744,6 +1812,7 @@ void UI_DisplayMenu(void)
             sprintf(String, "%ds", gSubMenuSelection);
             break;
 #endif
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_D_PRE:
             sprintf(String, "%d*10ms", gSubMenuSelection);
             break;
@@ -1751,6 +1820,7 @@ void UI_DisplayMenu(void)
         case MENU_PTT_ID:
             MENU_SET_CHOICES(gSubMenu_PTT_ID);
             goto copy_menu_choice;
+#endif
 
         case MENU_BAT_TXT:
             MENU_SET_CHOICES(gSubMenu_BAT_TXT);
@@ -1907,6 +1977,7 @@ void UI_DisplayMenu(void)
             MENU_SET_CHOICES(gSubMenu_RESET);
             goto copy_menu_choice;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_F_LOCK:
 #ifdef ENABLE_FEAT_F4HWN
             if(!gIsInSubMenu && gUnlockAllTxConfCnt>0 && gUnlockAllTxConfCnt<3)
@@ -1917,6 +1988,7 @@ void UI_DisplayMenu(void)
             else
                 FW_ASSETS_STRCPY(String, gSubMenu_F_LOCK, gSubMenuSelection);
             break;
+#endif
 
         #ifdef ENABLE_F_CAL_MENU
             case MENU_F_CALI:
@@ -1951,6 +2023,7 @@ void UI_DisplayMenu(void)
             already_printed = true;
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_APRS:
         case MENU_APRS_ACK:
         case MENU_APRS_BCN:
@@ -1959,6 +2032,7 @@ void UI_DisplayMenu(void)
 #endif
             FW_ASSETS_STRCPY(String, gSubMenu_OFF_ON, gSubMenuSelection);
             break;
+#endif
 
         case MENU_GPS:
         case MENU_GPS_DST:
@@ -1970,11 +2044,13 @@ void UI_DisplayMenu(void)
             break;
 
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_CFG:
             strcpy(String, "CFG M");         /* bank 0 = base config, like SysInfo */
             if (gSubMenuSelection != 0)
                 String[4] = (char)('0' + gSubMenuSelection);
             break;
+#endif
 
 #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
         case MENU_CPY_CFG:
@@ -2073,6 +2149,7 @@ void UI_DisplayMenu(void)
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_PTT:
             MENU_SET_CHOICES(gSubMenu_SET_PTT);
             goto copy_menu_choice;
@@ -2081,6 +2158,7 @@ void UI_DisplayMenu(void)
         case MENU_SET_EOT:
             MENU_SET_CHOICES(gSubMenu_SET_TOT);
             goto copy_menu_choice;
+#endif
 
         case MENU_SET_CTR:
             #ifdef ENABLE_FEAT_F4HWN_CTR
@@ -2112,6 +2190,7 @@ void UI_DisplayMenu(void)
             }
             break;
 
+#ifndef ENABLE_RAIL_SLIM_MENU
         case MENU_SET_LCK:
             MENU_SET_CHOICES(gSubMenu_SET_LCK);
             goto copy_menu_choice;
@@ -2120,6 +2199,7 @@ void UI_DisplayMenu(void)
         case MENU_SET_GUI:
             MENU_SET_CHOICES(gSubMenu_SET_MET);
             goto copy_menu_choice;
+#endif
 
         #ifdef ENABLE_FEAT_F4HWN_SET_FNT
             case MENU_SET_FNT:
@@ -2188,9 +2268,11 @@ void UI_DisplayMenu(void)
                 break;
         #endif
 
+#ifndef ENABLE_RAIL_SLIM_MENU
             case MENU_SET_KEY:
                 FW_ASSETS_STRCPY(String, gSubMenu_SET_KEY, gSubMenuSelection);
                 break;
+#endif
 #endif
 
         copy_menu_choice:
@@ -2317,10 +2399,12 @@ void UI_DisplayMenu(void)
         UI_MENU_DrawTopRightRoundedBadge(top_right_badge, top_right_badge_line, true, menu_item_x1, menu_item_x2);
     }
 
+#ifndef ENABLE_RAIL_SLIM_MENU
     if (m == MENU_S_LIST &&
         gSubMenuSelection == SCAN_LIST_MODE_MIX) {
         UI_MENU_DrawScanMixSummary(menu_item_x1, menu_item_x2);
     }
+#endif
 
     if ((m == MENU_RESET    ||
          m == MENU_MEM_CH   ||

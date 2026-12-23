@@ -158,7 +158,11 @@ extern bool                  gSetting_500TX;
 #endif
 
 extern bool                  gSetting_350EN;
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define gSetting_F_LOCK F_LOCK_CN
+#else
 extern uint8_t               gSetting_F_LOCK;
+#endif
 extern bool                  gSetting_ScrambleEnable;
 
 extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
@@ -197,14 +201,27 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
     #endif
 
     extern uint8_t            gSetting_set_pwr;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    #define gSetting_set_ptt              0
+    #define gSetting_set_tot              0
+    #define gSetting_set_eot              0
+    #define gSetting_set_lck              SET_LCK_PTT
+    #define gSetting_set_met              1
+    #define gSetting_set_gui              1
+    #define gSetting_set_tmr              0
+    #define gSetting_set_ptt_session      false
+#else
     extern bool               gSetting_set_ptt;
     extern uint8_t            gSetting_set_tot;
-    extern uint8_t            gSetting_set_ctr;
-    extern bool               gSetting_set_inv;
     extern uint8_t            gSetting_set_eot;
     extern uint8_t            gSetting_set_lck;
     extern bool               gSetting_set_met;
     extern bool               gSetting_set_gui;
+    extern bool               gSetting_set_tmr;
+    extern bool               gSetting_set_ptt_session;
+#endif
+    extern uint8_t            gSetting_set_ctr;
+    extern bool               gSetting_set_inv;
     #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         extern uint8_t        gSetting_set_fnt;
     #endif
@@ -219,8 +236,6 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
     #ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
         extern uint8_t            gSetting_set_sav;
     #endif
-    extern bool               gSetting_set_tmr;
-    extern bool               gSetting_set_ptt_session;
     #ifdef ENABLE_FEAT_F4HWN_DEBUG
         extern int16_t        gDebug;
     #endif
@@ -239,7 +254,11 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 #ifdef ENABLE_AUDIO_BAR
     extern bool              gSetting_mic_bar;
 #endif
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define gSetting_live_DTMF_decoder false
+#else
 extern bool                  gSetting_live_DTMF_decoder;
+#endif
 extern uint8_t               gSetting_battery_text;
 
 extern bool                  gMonitor;
@@ -374,7 +393,11 @@ extern uint8_t               gReducedService;
 extern uint8_t               gBatteryVoltageIndex;
 
 // we are searching CTCSS/DCS inside RX ctcss/dcs menu
+#ifdef ENABLE_RAIL_SLIM_MENU
+#define gCssBackgroundScan false
+#else
 extern bool         gCssBackgroundScan;
+#endif
 
 
 enum
