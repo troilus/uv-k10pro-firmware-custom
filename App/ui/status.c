@@ -113,6 +113,12 @@ void UI_DisplayStatus()
     unsigned int x1   = 0;
 
     char str[8] = "";
+    char voltage[8] = "";
+
+    if (gSetting_battery_text == 1 || gSetting_battery_text == 3) {
+        const uint16_t v = (gBatteryVoltageAverage <= 999) ? gBatteryVoltageAverage : 999;
+        sprintf(voltage, "%u.%02uV", v / 100, v % 100);
+    }
 
 #if defined(ENABLE_FEAT_F4HWN_RX_TX_TIMER) && !defined(ENABLE_FEAT_F4HWN_DEBUG)
     bool isTransmit = gCurrentFunction == FUNCTION_TRANSMIT;
@@ -123,14 +129,12 @@ void UI_DisplayStatus()
 #endif
 
     {
-#ifdef ENABLE_NOAA
+#if defined(ENABLE_NOAA)
         // NOAA indicator
         if (!(gScanStateDir != SCAN_OFF || SCANNER_IsScanning()) && gIsNoaaMode) { // NOASS SCAN indicator
             FW_ASSETS_COPY(line + x, BITMAP_NOAA);
         }
-        else
-#endif
-#ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG
+#elif defined(ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG)
         if (!(gScanStateDir != SCAN_OFF || SCANNER_IsScanning())) {
             const uint8_t bank = MB_GetActiveBank();
 
@@ -147,13 +151,12 @@ void UI_DisplayStatus()
             }
         }
 #else
-        // Power Save indicator
-        if (gCurrentFunction == FUNCTION_POWER_SAVE) {
-            FW_ASSETS_COPY(line + x, gFontPowerSave);
-        }
+        /* Power Save (PS) indicator hidden, matching K1. */
 #endif
     }
+#if defined(ENABLE_NOAA) || defined(ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG)
     x += 8u;
+#endif
 
     x1 = x;
 
@@ -164,65 +167,10 @@ void UI_DisplayStatus()
     }
     else
 #endif
-    { // SCAN indicator
+    { // SCAN indicator: no scan-list name text (same as K1)
         if (gScanStateDir != SCAN_OFF || SCANNER_IsScanning()) {
-            if (IS_MR_CHANNEL(gNextMrChannel) && !SCANNER_IsScanning()) { // channel mode
-                uint8_t end = 0;
-
-                if (gEeprom.SCAN_LIST_DEFAULT == SCAN_LIST_MODE_MIX)
-                {
-                    strcpy(str, "MIX");
-                    end = 14;
-                }
-                else if(gEeprom.SCAN_LIST_DEFAULT == SCAN_LIST_MODE_ALL)
-                {
-                    strcpy(str, "ALL");
-                    end = 14;
-                }
-#ifdef ENABLE_RAIL_SLIM_MENU
-                else
-                {
-                    strcpy(str, "ALL");
-                    end = 14;
-                }
-#else
-                else
-                {
-                    const char *name = gListName[gEeprom.SCAN_LIST_DEFAULT - 1];
-
-                    // Check if name is valid
-                    if (!IsEmptyName(name, sizeof(gListName[0]))) {
-                        sprintf(str, "%.3s", name);
-                        end = 14;
-                    } else {
-                        sprintf(str, "%02d", gEeprom.SCAN_LIST_DEFAULT);
-                        end = 10;
-                    }
-                }
-#endif
-
-                if (gEeprom.SCAN_LIST_ENABLED) {
-                    strcat(str, "+");
-                    end += 4;
-                }
-
-#ifdef ENABLE_FEAT_F4HWN
-                GUI_DisplaySmallestInverse(str, 2, 0, true, true, end);
-#else
-                GUI_DisplaySmallest(str, 2, 1, true, true);
-
-                gStatusLine[0] ^= 0x3E;
-                for (uint8_t x = 1; x < end; x++)
-                {
-                    gStatusLine[x] ^= 0x7F;
-                }
-                gStatusLine[end] ^= 0x3E;
-#endif
-            }
-            else {  // frequency mode
+            if (!(IS_MR_CHANNEL(gNextMrChannel) && !SCANNER_IsScanning()))
                 FW_ASSETS_COPY(line + x + 1, gFontS);
-                //UI_PrintStringSmallBufferNormal("S", line + x + 1);
-            }
             x1 = x + 10;
         }
     }
@@ -246,47 +194,7 @@ void UI_DisplayStatus()
         x += sizeof(BITMAP_VoicePrompt);
         #endif
 
-        if (gScanStateDir == SCAN_OFF && !SCANNER_IsScanning()) {
-            if(!gAirCopyBootMode) {
-                uint8_t *const modeLine = line + x - 1u;
-                const void *src = NULL;
-                size_t sSize = 0;
-                uint8_t sOff = 0;
-
-                #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                    if (gEeprom.MENU_LOCK) {
-                        src = gFontRO;
-                        sSize = sizeof(gFontRO);
-                    } else 
-                #endif
-                {
-                    const uint8_t xb = gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF;
-
-                    if (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) {
-                        if (gDualWatchActive) {
-                            const uint8_t (*font)[6] = gFontDWR;
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
-                            if (gEeprom.DUAL_WATCH == DUAL_WATCH_FULL)
-                                font = gFontFWR;
-#endif
-                            FW_ASSETS_COPY(modeLine + sOff, font[0]);
-                            FW_ASSETS_COPY(modeLine + sOff + sizeof(font[0]),
-                                           font[xb ? 1u : 2u]);
-                        } else {
-                            src = gFontHold;
-                            sOff = 1u;
-                            sSize = sizeof(gFontHold);
-                        }
-                    } else {
-                        src = xb ? gFontXB : gFontMO;
-                        sSize = xb ? sizeof(gFontXB) : sizeof(gFontMO);
-                    }
-                }
-
-                if (src != NULL)
-                    FW_ASSETS_Read(src, modeLine + sOff, sSize);
-            }
-        }
+        /* RX mode status icon hidden, matching K1. */
         x += 17u;
     #endif
 
@@ -309,24 +217,13 @@ void UI_DisplayStatus()
 #endif
 #endif
 
-#ifdef ENABLE_FEAT_F4HWN
-    // PTT indicator
-    if(!gAirCopyBootMode) {
-        const void *src = gSetting_set_ptt_session
-                        ? (const void *)gFontPttOnePush
-                        : (const void *)gFontPttClassic;
-
-        FW_ASSETS_Read(src, line + x, sizeof(gFontPttClassic));
-        x1 = x + sizeof(gFontPttClassic) + 1u;
-    }
-    x += sizeof(gFontPttClassic) + 5u;
-#endif
+    /* PTT mode indicator (CL/OP) hidden, matching K1. */
 
 #ifdef ENABLE_FEAT_K10_GPS
     {
-        /* Location marker, columns 60..69. CL/OP now ends at 59 and the
-         * lock/F/mute/light slot starts at 70. Both forms use rows 0..6 only,
-         * like the light icon; bit 7 (the bottom row) stays clear. */
+        /* Location marker, columns 60..69. The lock/F/mute/light slot starts
+         * at 70. Both forms use rows 0..6 only, like the light icon; bit 7
+         * (the bottom row) stays clear. */
         const uint8_t icon = GPS_StatusIcon();
         if (icon != GPS_ICON_NONE)
             FW_ASSETS_Read(gpsIcon[icon - 1u], line + 60u, sizeof(gpsIcon[0]));
@@ -402,7 +299,26 @@ void UI_DisplayStatus()
         FW_ASSETS_Read(src, line + x + 1, size);
     }
 
-    UI_DrawStatusBattery(line, str);
+    /* Top-left voltage and top-right percentage, both bold (same as K1). */
+    unsigned int x2 = LCD_WIDTH;
+    switch (gSetting_battery_text) {
+        case 1:
+        case 3:
+            UI_PrintStringSmallBufferBold(voltage, line + 0);
+            break;
+        default:
+            break;
+    }
+    switch (gSetting_battery_text) {
+        case 2:
+        case 3:
+            sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
+            x2 -= (7u * strlen(str));
+            UI_PrintStringSmallBufferBold(str, line + x2);
+            break;
+        default:
+            break;
+    }
 
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
     if (gScreenToDisplay == DISPLAY_MENU) {

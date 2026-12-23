@@ -904,6 +904,36 @@ static void MAIN_Key_DIGITS(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 
     HideFKeyIcon();
 
+    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
+        if(gEeprom.MENU_LOCK == true && Key != KEY_2) {
+            return;
+        }
+    #endif
+
+    if (Key == KEY_8)
+    {
+        ACTION_BackLightOnDemand();
+        return;
+    }
+    else if (Key == KEY_9)
+    {
+        const uint8_t Vfo = gEeprom.TX_VFO;
+        if (RADIO_CheckValidChannel(gEeprom.CHAN_1_CALL, false, 0)) {
+            gEeprom.MrChannel[Vfo]     = gEeprom.CHAN_1_CALL;
+            gEeprom.ScreenChannel[Vfo] = gEeprom.CHAN_1_CALL;
+#ifdef ENABLE_VOICE
+            AUDIO_SetVoiceID(0, VOICE_ID_CHANNEL_MODE);
+            AUDIO_SetDigitVoice(1, gEeprom.CHAN_1_CALL + 1);
+            gAnotherVoiceID        = (VOICE_ID_t)0xFE;
+#endif
+            gRequestSaveVFO            = true;
+            gVfoConfigureMode          = VFO_CONFIGURE_RELOAD;
+            return;
+        }
+        gBeepToPlay = BEEP_500HZ_60MS_DOUBLE_BEEP_OPTIONAL;
+        return;
+    }
+
     processFKeyFunction(Key, false);
 }
 

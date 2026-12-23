@@ -7,7 +7,11 @@
 
 #ifdef ENABLE_FEAT_F4HWN
     const char Version[]         = AUTHOR_STRING_2 " " VERSION_STRING_2;
+#ifdef ENABLE_RAIL_SLIM_MENU
+    const char DisplayVersion[]  = "RAILRADIO " DISPLAY_VERSION_STRING_2;
+#else
     const char DisplayVersion[]  = AUTHOR_STRING_2 " " DISPLAY_VERSION_STRING_2;
+#endif
     const char Edition[]         = EDITION_STRING;
     const char BuildDate[]       = __DATE__;
     const char BuildTime[]       = __TIME__;

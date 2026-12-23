@@ -26,6 +26,14 @@
 #include "misc.h"
 #include "settings.h"
 
+/* RailRadio external GB2312 fonts: 16x16 at 0x160000, 8x8 at 0x1A0000.
+ * These are the K10 asset addresses written by tools/rail_assets.py and the
+ * web asset page, not the K1 0x18E000/0x1CE000 addresses. */
+#define RAL_FLASH_FONT16_BASE 0x160000u
+#define RAL_FLASH_FONT8_BASE  0x1A0000u
+#define RAL_FONT16_SIZE       32u
+#define RAL_FONT8_SIZE        8u
+
 static const char gUiText[UI_TEXT_COUNT][UI_TEXT_SIZE] FW_ASSET = {
     [UI_TEXT_VFO_NORMAL]           = "",
     [UI_TEXT_VFO_BUSY]             = "BUSY",
@@ -90,14 +98,16 @@ void UI_GenerateChannelStringEx(char *pString, const bool bShowPrefix, const uin
     }
 
     if (bShowPrefix) {
-        // BUG here? Prefixed NULLs are allowed
-        sprintf(pString, "CH-%04u", ChannelNumber + 1);
+        if (ChannelNumber + 1 <= 999)
+            sprintf(pString, "M%u", ChannelNumber + 1);
+        else
+            sprintf(pString, "%u", ChannelNumber + 1);
     } else if (ChannelNumber == MR_CHANNEL_LAST + 1) {
         strcpy(pString, "None");
     } else if (ChannelNumber == 0xFFFF) {
         strcpy(pString, "NULL");
     } else {
-        sprintf(pString, "%04u", ChannelNumber + 1);
+        sprintf(pString, "%u", ChannelNumber + 1);
     }
 }
 
@@ -106,9 +116,25 @@ void UI_PrintStringBuffer(const char *pString, uint8_t *buffer, const uint8_t *f
     const size_t Length = strlen(pString);
     const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
     for (size_t i = 0; i < Length; i++) {
-        const unsigned int index = pString[i] - ' ' - 1;
+        const uint32_t offset = i * char_spacing + 1;
+
+        if ((uint8_t)pString[i] >= 0xA1u && (uint8_t)pString[i] <= 0xF7u &&
+            (i + 1u) < Length) {
+            const uint8_t hi = (uint8_t)pString[i];
+            const uint8_t lo = (uint8_t)pString[i + 1u];
+            if (lo >= 0xA1u && lo <= 0xFEu) {
+                const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
+                uint8_t cnDot[RAL_FONT8_SIZE];
+                PY25Q16_ReadBuffer(RAL_FLASH_FONT8_BASE + idx * RAL_FONT8_SIZE,
+                                   cnDot, RAL_FONT8_SIZE);
+                memcpy(buffer + offset + 3u, cnDot, RAL_FONT8_SIZE);
+            }
+            i++;
+            continue;
+        }
+
+        const unsigned int index = (unsigned char)pString[i] - ' ' - 1u;
         if (pString[i] > ' ' && pString[i] < 127) {
-            const uint32_t offset = i * char_spacing + 1;
 #ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
             FW_ASSETS_Read(font + index * FONT_SMALL_WIDTH,
                            buffer + offset, FONT_SMALL_WIDTH);
@@ -148,9 +174,30 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
     for (i = 0; i < Length; i++)
     {
         const unsigned int ofs   = (unsigned int)Start + (i * Width);
+
+        if ((uint8_t)pString[i] >= 0xA1u && (uint8_t)pString[i] <= 0xF7u &&
+            (i + 1u) < Length)
+        {
+            const uint8_t hi = (uint8_t)pString[i];
+            const uint8_t lo = (uint8_t)pString[i + 1u];
+            if (lo >= 0xA1u && lo <= 0xFEu)
+            {
+                const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
+                uint8_t cnDot[RAL_FONT16_SIZE];
+                PY25Q16_ReadBuffer(RAL_FLASH_FONT16_BASE + idx * RAL_FONT16_SIZE,
+                                   cnDot, RAL_FONT16_SIZE);
+                if (ofs + 16u <= LCD_WIDTH) {
+                    memcpy(gFrameBuffer[Line + 0] + ofs, cnDot + 0, 16u);
+                    memcpy(gFrameBuffer[Line + 1] + ofs, cnDot + 16, 16u);
+                }
+            }
+            i++;
+            continue;
+        }
+
         if (pString[i] > ' ' && pString[i] < 127)
         {
-            const unsigned int index = pString[i] - ' ' - 1;
+            const unsigned int index = (unsigned char)pString[i] - ' ' - 1u;
             #ifdef ENABLE_FEAT_F4HWN_SET_FNT
                 FONT_DrawBigGlyphWithVariant(font, index,
                                              gFrameBuffer[Line + 0] + ofs,
@@ -189,12 +236,7 @@ void UI_PrintStringSmallNormal(const char *pString, uint8_t Start, uint8_t End, 
     UI_PrintStringSmall(pString, Start, End, Line, FONT_GetSmallFont(UI_FONT_SETTING, false));
 }
 
-/* RailRadio: mixed ASCII/GB2312 row for the LBJ/TDCS windows.
- * The 8x8 GB2312 glyphs live in the external flash at 0x1A0000 (the
- * 0x160000..0x1FFFFF map region is no longer used by the GPS map app). */
-#define RAL_FLASH_FONT8_BASE 0x1A0000u
-#define RAL_FONT8_SIZE       8u
-
+/* RailRadio: mixed ASCII/GB2312 row for the LBJ/TDCS windows. */
 uint8_t UI_PrintStringSmallCN(const char *pString, uint8_t Start, uint8_t Line)
 {
     const size_t Length = strlen(pString);

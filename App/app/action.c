@@ -876,9 +876,12 @@ void ACTION_Vox(void)
 #ifdef ENABLE_FEAT_F4HWN
 void ACTION_Update(void)
 {
-    gSaveRxMode          = false;
+    gDW                  = gEeprom.DUAL_WATCH;
+    gCB                  = gEeprom.CROSS_BAND_RX_TX;
+    gSaveRxMode          = true;
     gFlagReconfigureVfos = true;
     gUpdateStatus        = true;
+    SETTINGS_SaveSettings();
 }
 
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
@@ -940,6 +943,16 @@ void ACTION_RxMode(void)
 
 void ACTION_MainOnly(void)
 {
+#ifdef ENABLE_RAIL_SLIM_MENU
+    if (gEeprom.DUAL_WATCH == DUAL_WATCH_OFF &&
+        gEeprom.CROSS_BAND_RX_TX == CROSS_BAND_OFF) {
+        gEeprom.DUAL_WATCH = gEeprom.TX_VFO + 1;
+        gEeprom.CROSS_BAND_RX_TX = gEeprom.TX_VFO + 1;
+    } else {
+        gEeprom.DUAL_WATCH = DUAL_WATCH_OFF;
+        gEeprom.CROSS_BAND_RX_TX = CROSS_BAND_OFF;
+    }
+#else
     static bool cycle = 0;
     static uint8_t dw = 0;
     static uint8_t cb = 0;
@@ -956,6 +969,7 @@ void ACTION_MainOnly(void)
     }
 
     cycle = !cycle;
+#endif
     ACTION_Update();
 }
 
@@ -1027,16 +1041,10 @@ void ACTION_BackLightOnDemand(void)
     }
     else
     {
-        if(gBacklightBrightnessOld == gEeprom.BACKLIGHT_MAX)
-        {
-            gEeprom.BACKLIGHT_TIME = 0;
-        }
-        else
-        {
-            gEeprom.BACKLIGHT_TIME = 61;
-        }
+        /* Instead of turning off, restore the normal backlight strategy. */
+        ACTION_BackLight();
     }
-    
+
     BACKLIGHT_TurnOn();
 }
 

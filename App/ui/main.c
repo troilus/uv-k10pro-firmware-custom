@@ -1859,15 +1859,21 @@ void UI_DisplayMain(void)
 
         if (IS_MR_CHANNEL(displayChannel))
         {   // channel mode
-            const unsigned int x = 1;
+            const unsigned int x = 2;
             const bool inputting = gInputBoxIndex != 0 && gEeprom.TX_VFO == vfo_num;
-            if (!inputting || gScanStateDir != SCAN_OFF)
-                sprintf(String, "%04u", displayChannel + 1);
-            else
+            if (!inputting || gScanStateDir != SCAN_OFF) {
+                const uint16_t ch = displayChannel + 1;
+                if (ch <= 999)
+                    sprintf(String, "M%u", ch);
+                else
+                    sprintf(String, "%u", ch);
+            } else
                 sprintf(String, "%.4s", INPUTBOX_GetAsciiAlignRight() + 4);  // show the input text
 
-            //if (gSetting_set_gui) {
-                UI_PrintStringSmallNormalInverse(String, x, 0, line + 1);
+            if (isMainVFO)
+                UI_PrintStringSmallBold(String, x, 0, line + 1);
+            else
+                UI_PrintStringSmallNormal(String, x, 0, line + 1);
             /*
             }
             else
@@ -1892,8 +1898,10 @@ void UI_DisplayMain(void)
             const bool over1GHz = displayVfo->pRX->Frequency >= _1GHz_in_KHz;
 
             sprintf(String, over1GHz ? "F%u+" : "F%u", f);
-            //if (gSetting_set_gui) {
-                UI_PrintStringSmallNormalInverse(String, x, 0, line + 1);
+            if (isMainVFO)
+                UI_PrintStringSmallBold(String, x, 0, line + 1);
+            else
+                UI_PrintStringSmallNormal(String, x, 0, line + 1);
             /*
             }
             else
@@ -2069,9 +2077,15 @@ void UI_DisplayMain(void)
                         break;
 
                     case MDF_CHANNEL:   // show the channel number
-                        sprintf(String, "CH-%04u", displayChannel + 1);
+                    {
+                        const uint16_t ch = displayChannel + 1;
+                        if (ch <= 999)
+                            sprintf(String, "M%u", ch);
+                        else
+                            sprintf(String, "%u", ch);
                         UI_PrintString(String, 36, 0, line, 8);
                         break;
+                    }
 
                     case MDF_NAME:      // show the channel name
                     case MDF_NAME_FREQ: // show the channel name and frequency
@@ -2079,7 +2093,11 @@ void UI_DisplayMain(void)
                         SETTINGS_FetchChannelName(String, displayChannel);
                         if (String[0] == 0)
                         {   // no channel name, show the channel number instead
-                            sprintf(String, "CH-%04u", displayChannel + 1);
+                            const uint16_t ch = displayChannel + 1;
+                            if (ch <= 999)
+                                sprintf(String, "M%u", ch);
+                            else
+                                sprintf(String, "%u", ch);
                         }
 
                         if (gEeprom.CHANNEL_DISPLAY_MODE == MDF_NAME) {
@@ -2091,7 +2109,9 @@ void UI_DisplayMain(void)
                             if (isMainOnly())
                             {
                                 String[10] = 0;
-                                UI_PrintString(String, 33, 0, line, 8);
+                                size_t len = strlen(String);
+                                uint8_t start_pos = (len * 8 >= (LCD_WIDTH - 32)) ? 32 : (LCD_WIDTH - len * 8);
+                                UI_PrintString(String, start_pos, 0, line, 8);
                             }
                             else
                             {
@@ -2318,7 +2338,8 @@ void UI_DisplayMain(void)
         UI_PrintStringSmallNormal(s, LCD_WIDTH + 24, 0, line + 1);
 #endif
 
-        if (state == VFO_STATE_NORMAL)
+        if (state == VFO_STATE_NORMAL &&
+            !(TX_freq_check(vfoInfo->pTX->Frequency) != 0 && vfoInfo->TX_LOCK == true))
         {   // show the TX power
             uint8_t currentPower = vfoInfo->OUTPUT_POWER % 8;
             uint8_t arrowPos = 19;
@@ -2356,7 +2377,8 @@ void UI_DisplayMain(void)
             }
         }
 
-        if (vfoInfo->freq_config_RX.Frequency != vfoInfo->freq_config_TX.Frequency)
+        if (vfoInfo->freq_config_RX.Frequency != vfoInfo->freq_config_TX.Frequency &&
+            !(TX_freq_check(vfoInfo->pTX->Frequency) != 0 && vfoInfo->TX_LOCK == true))
         {   // show the TX offset symbol
             int i = vfoInfo->TX_OFFSET_FREQUENCY_DIRECTION % 3;
 
@@ -2663,7 +2685,7 @@ void UI_DisplayMain(void)
         sprintf(String, "VFO %s", activeTxVFO ? "B" : "A");
 
 #ifdef ENABLE_FEAT_F4HWN
-        GUI_DisplaySmallestInverse(String, 107, 6, false, true, 127);
+        UI_PrintStringSmallBold(String, 92, 0, 6);
 #else
         GUI_DisplaySmallest(String, 107, 49, false, true);
 

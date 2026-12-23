@@ -517,7 +517,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #ifndef ENABLE_RAIL_SLIM_MENU
     gSetting_live_DTMF_decoder = !!(Data[7] & (1u << 1));
 #endif
-    gSetting_battery_text      = (((Data[7] >> 2) & 3u) <= 2) ? (Data[7] >> 2) & 3 : 2;
+    gSetting_battery_text      = (Data[7] >> 2) & 3u;
     #ifdef ENABLE_AUDIO_BAR
         gSetting_mic_bar       = !!(Data[7] & (1u << 4));
     #endif

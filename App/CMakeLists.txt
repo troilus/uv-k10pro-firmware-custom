@@ -236,6 +236,8 @@ endif()
 enable_feature(ENABLE_FEAT_F4HWN_TDCS
     app/tdcs_dual.c
 )
+# Hide train-number blocks 90001..91998 and 93001..94998 (same as K1 LBJRadio).
+enable_feature(ENABLE_LBJ_HIDE9)
 if(ENABLE_FEAT_F4HWN_TDCS)
     target_sources(App INTERFACE app/pa4_sampler.c)
     set_source_files_properties(app/tdcs_dual.c PROPERTIES COMPILE_OPTIONS "-Os;-fexec-charset=GB2312")

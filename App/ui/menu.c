@@ -404,7 +404,8 @@ const char gSubMenu_BAT_TXT[][8] FW_ASSET =
 {
     "NONE",
     "VOLTAGE",
-    "PERCENT"
+    "PERCENT",
+    "BOTH"
 };
 
 const char gSubMenu_BATTYP[][11] FW_ASSET =

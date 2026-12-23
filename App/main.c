@@ -364,7 +364,7 @@ void Main(void)
         /* Start the welcome timeout when the welcome screen is actually
          * drawn.  K10 initialisation is long enough to consume a counter
          * started near the beginning of Main(), leaving no time for the logo. */
-        boot_counter_10ms = 250;   // 2.5 sec
+        boot_counter_10ms = 100;   // 1.0 sec
         UI_DisplayWelcome();
 
         BACKLIGHT_TurnOn();

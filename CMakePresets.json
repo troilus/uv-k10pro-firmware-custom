@@ -203,6 +203,7 @@
                 "ENABLE_FASTER_CHANNEL_SCAN": false,
                 "ENABLE_FEAT_F4HWN_LBJ": true,
                 "ENABLE_FEAT_F4HWN_TDCS": true,
+                "ENABLE_LBJ_HIDE9": true,
                 "ENABLE_FEAT_F4HWN_RAL_EXT_TABLES": true,
                 "ENABLE_FEAT_F4HWN_RAL_GPS_PRI": true,
                 "ENABLE_FEAT_F4HWN_RAL_ASSETS": true,
