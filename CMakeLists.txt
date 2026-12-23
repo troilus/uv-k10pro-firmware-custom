@@ -85,7 +85,7 @@ else()
     set(DISPLAY_VERSION_STRING_2 "${VERSION_STRING_2}")
 endif()
 if("${EDITION_STRING}" STREQUAL "RailRadio")
-    # The RailRadio boot badge shows "RAILRADIO 0.0.1", without the leading v.
+    # The RailRadio boot badge shows "RAILRADIO 0.0.2", without the leading v.
     string(REGEX REPLACE "^v" "" DISPLAY_VERSION_STRING_2 "${DISPLAY_VERSION_STRING_2}")
 endif()
 

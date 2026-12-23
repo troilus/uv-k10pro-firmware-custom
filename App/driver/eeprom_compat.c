@@ -184,7 +184,7 @@ static void AddrTranslate(uint16_t EEPROM_Addr, uint16_t Size, uint32_t *PY25Q16
     *Size_out = (uint16_t)(HoleEnd - EEPROM_Addr);
     return;
 
-HIT:
+HIT:;
     const uint16_t Off = EEPROM_Addr - p->EEPROM_Addr;
     const uint16_t Rem = p->Size - Off;
     if (Size > Rem)

@@ -2198,7 +2198,6 @@ void UI_DisplayMain(void)
 #ifdef ENABLE_FEAT_F4HWN
                             if (isSingleLayout())
                             {
-                                String[10] = 0;
                                 size_t len = strlen(String);
                                 uint8_t start_pos = (len * 8 >= (LCD_WIDTH - 32)) ? 32 : (LCD_WIDTH - len * 8);
                                 UI_PrintString(String, start_pos, 0, line, 8);
