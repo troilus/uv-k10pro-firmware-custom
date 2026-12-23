@@ -336,7 +336,14 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     gEeprom.SCAN_RESUME_MODE             = (Data[5] < 105)            ? Data[5] : 14;
     gEeprom.AUTO_KEYPAD_LOCK             = (Data[6] < 41)             ? Data[6] : 0;
 #ifdef ENABLE_FEAT_F4HWN
-    gEeprom.POWER_ON_DISPLAY_MODE        = (Data[7] < 6)              ? Data[7] : POWER_ON_DISPLAY_MODE_VOLTAGE;
+    {
+        uint8_t mode = Data[7];
+        if (mode == 1)
+            mode = POWER_ON_DISPLAY_MODE_NONE;   // retired SOUND: screen was off, startup sound is always played
+        else if (mode > POWER_ON_DISPLAY_MODE_NONE)
+            mode = POWER_ON_DISPLAY_MODE_VOLTAGE;
+        gEeprom.POWER_ON_DISPLAY_MODE = mode;
+    }
 #else
     gEeprom.POWER_ON_DISPLAY_MODE        = (Data[7] < 4)              ? Data[7] : POWER_ON_DISPLAY_MODE_VOLTAGE;
 #endif

@@ -379,6 +379,38 @@ static const MenuSetting *MENU_FindSetting(uint8_t id)
     return NULL;
 }
 
+#ifdef ENABLE_FEAT_F4HWN
+static uint8_t MENU_PonMsgModeToSelection(POWER_OnDisplayMode_t mode)
+{
+    switch (mode) {
+        case POWER_ON_DISPLAY_MODE_ALL:     return 0;
+        case POWER_ON_DISPLAY_MODE_MESSAGE: return 1;
+        case POWER_ON_DISPLAY_MODE_VOLTAGE: return 2;
+#ifdef ENABLE_FEAT_F4HWN_LOGO
+        case POWER_ON_DISPLAY_MODE_LOGO:    return 3;
+        default:                            return 4;
+#else
+        default:                            return 3;
+#endif
+    }
+}
+
+static POWER_OnDisplayMode_t MENU_PonMsgSelectionToMode(uint8_t selection)
+{
+    switch (selection) {
+        case 0: return POWER_ON_DISPLAY_MODE_ALL;
+        case 1: return POWER_ON_DISPLAY_MODE_MESSAGE;
+        case 2: return POWER_ON_DISPLAY_MODE_VOLTAGE;
+#ifdef ENABLE_FEAT_F4HWN_LOGO
+        case 3: return POWER_ON_DISPLAY_MODE_LOGO;
+        default: return POWER_ON_DISPLAY_MODE_NONE;
+#else
+        default: return POWER_ON_DISPLAY_MODE_NONE;
+#endif
+    }
+}
+#endif
+
 int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 {
     const MenuSetting *setting = MENU_FindSetting(menu_id);
@@ -1015,7 +1047,11 @@ void MENU_AcceptSetting(void)
             return;
 #endif
         case MENU_PONMSG:
+#ifdef ENABLE_FEAT_F4HWN
+            gEeprom.POWER_ON_DISPLAY_MODE = MENU_PonMsgSelectionToMode(gSubMenuSelection);
+#else
             gEeprom.POWER_ON_DISPLAY_MODE = gSubMenuSelection;
+#endif
             break;
 
         case MENU_ROGER:
@@ -1492,7 +1528,11 @@ void MENU_ShowCurrentSetting(void)
             break;
 
         case MENU_PONMSG:
+#ifdef ENABLE_FEAT_F4HWN
+            gSubMenuSelection = MENU_PonMsgModeToSelection(gEeprom.POWER_ON_DISPLAY_MODE);
+#else
             gSubMenuSelection = gEeprom.POWER_ON_DISPLAY_MODE;
+#endif
             break;
 
         case MENU_ROGER:

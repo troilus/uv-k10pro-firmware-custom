@@ -26,7 +26,7 @@
 const uint8_t     fm_radio_countdown_500ms         =  2000 / 500;  // 2 seconds
 const uint16_t    fm_play_countdown_scan_10ms      =   100 / 10;   // 100ms
 const uint16_t    fm_play_countdown_noscan_10ms    =  1200 / 10;   // 1.2 seconds
-const uint16_t    fm_restore_countdown_10ms        =  5000 / 10;   // 5 seconds
+const uint16_t    fm_restore_countdown_10ms        =  1000 / 10;   // 1 second
 
 const uint8_t     vfo_state_resume_countdown_500ms =  2500 / 500;  // 2.5 seconds
 
@@ -52,13 +52,13 @@ const uint8_t     scan_delay_10ms                  =   210 / 10;   // 210ms
     const uint16_t    dual_watch_count_after_tx_10ms   =  420;         // 4.2 sec after TX ends
     const uint16_t    dual_watch_count_after_rx_10ms   =  1000 / 10;   // 1 sec after RX ends ?
     const uint16_t    dual_watch_count_after_1_10ms    =  5000 / 10;   // 5 sec
-    const uint16_t    dual_watch_count_after_2_10ms    =  420;         // 4.2 sec
+    const uint16_t    dual_watch_count_after_2_10ms    =  1050 / 10;   // 1.05 sec
     const uint16_t    dual_watch_count_noaa_10ms       =    70 / 10;   // 70ms
 #else
     const uint16_t    dual_watch_count_after_tx_10ms   =  3600 / 10;   // 3.6 sec after TX ends
     const uint16_t    dual_watch_count_after_rx_10ms   =  1000 / 10;   // 1 sec after RX ends ?
     const uint16_t    dual_watch_count_after_1_10ms    =  5000 / 10;   // 5 sec
-    const uint16_t    dual_watch_count_after_2_10ms    =  3600 / 10;   // 3.6 sec
+    const uint16_t    dual_watch_count_after_2_10ms    =  1050 / 10;   // 1.05 sec
     const uint16_t    dual_watch_count_noaa_10ms       =    70 / 10;   // 70ms
 #endif
 

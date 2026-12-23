@@ -32,17 +32,23 @@
 
 enum POWER_OnDisplayMode_t {
 #ifdef ENABLE_FEAT_F4HWN
-    POWER_ON_DISPLAY_MODE_ALL,
-    POWER_ON_DISPLAY_MODE_SOUND,
+    POWER_ON_DISPLAY_MODE_ALL = 0,
+    /* Value 1 was POWER_ON_DISPLAY_MODE_SOUND; keep it reserved so stored
+     * EEPROM values for the other modes do not shift. */
+    POWER_ON_DISPLAY_MODE_MESSAGE = 2,
+    POWER_ON_DISPLAY_MODE_VOLTAGE = 3,
+#ifdef ENABLE_FEAT_F4HWN_LOGO
+    POWER_ON_DISPLAY_MODE_LOGO = 4,
+    POWER_ON_DISPLAY_MODE_NONE = 5,
+#else
+    POWER_ON_DISPLAY_MODE_NONE = 4,
+#endif
 #else
     POWER_ON_DISPLAY_MODE_FULL_SCREEN = 0,
-#endif
     POWER_ON_DISPLAY_MODE_MESSAGE,
     POWER_ON_DISPLAY_MODE_VOLTAGE,
-#ifdef ENABLE_FEAT_F4HWN_LOGO
-    POWER_ON_DISPLAY_MODE_LOGO,
-#endif
     POWER_ON_DISPLAY_MODE_NONE,
+#endif
 };
 typedef enum POWER_OnDisplayMode_t POWER_OnDisplayMode_t;
 

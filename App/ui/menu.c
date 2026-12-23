@@ -291,7 +291,6 @@ const char gSubMenu_PONMSG[][8] FW_ASSET =
 {
 #ifdef ENABLE_FEAT_F4HWN
     "ALL",
-    "SOUND",
 #else
     "FULL",
 #endif
