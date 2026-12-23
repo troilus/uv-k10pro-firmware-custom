@@ -1064,7 +1064,8 @@ void DisplayRSSIBar(const bool now)
     //sprintf(String, "%d", RxBlink);
     //UI_PrintStringSmallBold(String, 80, 0, RxLine);
 
-    if(RxLine >= 0 && center_line != CENTER_LINE_IN_USE)
+    if(RxLine >= 0 && center_line != CENTER_LINE_IN_USE
+        && (g_SquelchLost || gCurrentFunction == FUNCTION_MONITOR))
     {
         static bool clean = false;
         uint8_t *p_line0 = gFrameBuffer[RxLine + 0];
@@ -1777,8 +1778,7 @@ void UI_DisplayMain(void)
                 if (activeTxVFO == vfo_num)
                 {   // show the TX symbol
                     mode = VFO_MODE_TX;
-                    //UI_PrintStringSmallBold("TX", 8, 0, line);
-                    GUI_DisplaySmallest("TX", 10, line == 0 ? 1 : 33, false, true);
+                    UI_PrintStringSmallBold("TX", 8, 0, line);
 
                 }
             }
@@ -1822,8 +1822,7 @@ void UI_DisplayMain(void)
                             #endif
                         }
 
-                        GUI_DisplaySmallest(String, 10, RxLine == 0 ? 1 : 33, false, true);
-                        //UI_PrintStringSmallBold("RX", 8, 0, RxLine);
+                        UI_PrintStringSmallBold(String, 8, 0, line);
                     // }
 #else
                     UI_PrintStringSmallBold("RX", 8, 0, line);
@@ -1836,13 +1835,12 @@ void UI_DisplayMain(void)
                 }
             }
             else {
-                if(RxOnVfofrequency == frequency && !isMainOnly()
+                if(RxOnVfofrequency == frequency
 #if defined(ENABLE_FEAT_F4HWN_SCAN_FASTER) && defined(ENABLE_FEAT_F4HWN_SCAN_RSSI)
                     && !CHFRSCANNER_HasScanRssiSparkline()
 #endif
                 ) {
-                    //UI_PrintStringSmallNormal(">>", 8, 0, line);
-                    GUI_DisplaySmallest(">>", 8, RxLine == 0 ? 1 : 33, false, true);
+                    UI_PrintStringSmallNormal(">>", 8, 0, line);
                 }
 
                 if(RxBlinkLed == 1)
@@ -1983,72 +1981,9 @@ void UI_DisplayMain(void)
             if (IS_MR_CHANNEL(displayChannel))
             {   // it's a channel
 
-                #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                    if(gEeprom.MENU_LOCK == false) {
-                #endif
-
-                const ChannelAttributes_t* att = MR_GetChannelAttributes(displayChannel);
-
-                const char *displayStr;
-                uint8_t xStart = 113; // 3-char name aligned left
-
-                if(att->exclude == false)
-                {
-                    // show the scan list assigment symbols
-                    uint8_t countList = att->scanlist;
-                    if(countList > SCAN_LIST_MODE_ALL) {
-                        countList = 0;
-                    }
-
-                    if (countList == SCAN_LIST_MODE_ALL) {
-                        displayStr = "ALL";
-                    } 
-                    else if (countList == 0) {
-                        displayStr = "OFF";
-                    } 
-                    else {
-#ifdef ENABLE_RAIL_SLIM_MENU
-                        displayStr = "ALL";
-#else
-                        // List 1 to MR_CHANNELS_LIST
-                        const char *name = gListName[countList - 1];
-                        
-                        // If name is empty/invalid, display number
-                        if (IsEmptyName(name, sizeof(gListName[0]))) {
-                            sprintf(String, "%02d", countList);
-                            xStart = 117;  // 2-digit number aligned right
-                        } 
-                        else {
-                            sprintf(String, "%.3s", name);
-                        }
-                        displayStr = String;
-#endif
-                    }
-                }
-                else
-                {
-                    displayStr = "EX";
-                    xStart = 117;
-                }
-
-#ifdef ENABLE_FEAT_F4HWN
-                GUI_DisplaySmallestInverse(displayStr, xStart + 2, line, false, true, 127);  
-#else
-                GUI_DisplaySmallest(displayStr, xStart + 2, line == 0 ? 1 : 33, false, true);
-
-                gFrameBuffer[line][xStart] ^= 0x3E;
-                for (uint8_t x = xStart + 1; x < 127; x++) {
-                    gFrameBuffer[line][x] ^= 0x7F;
-                }
-                gFrameBuffer[line][127] ^= 0x3E;
-#endif
-
-                #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                }
-                #endif
-
                 // compander symbol
 #ifndef ENABLE_BIG_FREQ
+                const ChannelAttributes_t* att = MR_GetChannelAttributes(displayChannel);
                 if (att->compander)
                     FW_ASSETS_COPY(p_line0 + 120 + LCD_WIDTH, BITMAP_compand);
 #else

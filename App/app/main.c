@@ -1013,7 +1013,7 @@ static void MAIN_Key_MENU(bool bKeyPressed, bool bKeyHeld)
     if (bKeyHeld) { // menu key held down (long press)
         if (bKeyPressed) { // long press MENU key
 
-            #ifdef ENABLE_FEAT_F4HWN
+            #if defined(ENABLE_FEAT_F4HWN) && !defined(ENABLE_RAIL_SLIM_MENU)
             // Exclude current scan entry
             if(gScanStateDir != SCAN_OFF)
             {

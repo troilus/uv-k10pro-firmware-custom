@@ -269,8 +269,10 @@ void ACTION_Power(void)
 
 void ACTION_Monitor(void)
 {
-    if (gCurrentFunction != FUNCTION_MONITOR) { // enable the monitor
+    if (!gMonitor) { // enable the monitor
         RADIO_SelectVfos();
+        gScheduleDualWatch       = false;
+        gDualWatchCountdown_10ms = 0;
 #ifdef ENABLE_NOAA
         if (IS_NOAA_CHANNEL(gRxVfo->CHANNEL_SAVE) && gIsNoaaMode)
             gNoaaChannel = gRxVfo->CHANNEL_SAVE - NOAA_CHANNEL_FIRST;

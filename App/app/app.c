@@ -1087,6 +1087,11 @@ static void FullWatchPromoteCurrentBackground(void)
 
 static void DualwatchAlternate(void)
 {
+    /* Monitor holds the channel it started on; do not let any dual-watch
+     * path, including the power-save wake, move it to another VFO or MON. */
+    if (gMonitor)
+        return;
+
     #ifdef ENABLE_NOAA
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
         if (gIsNoaaMode && gEeprom.DUAL_WATCH != DUAL_WATCH_FULL)
@@ -1767,6 +1772,7 @@ void APP_Update(void)
         && gScanStateDir == SCAN_OFF
         && !gPttIsPressed
         && gCurrentFunction != FUNCTION_POWER_SAVE
+        && !gMonitor
 #ifdef ENABLE_FEAT_F4HWN_BEAM
         && !gBeamActive
 #endif

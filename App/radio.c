@@ -280,14 +280,15 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
         return false;
     if (att == NULL)
         return false;
-    if (checkScanList && att->exclude == true)
-        return false;
     if (att->band > BAND7_470MHz)
         return false;
 #ifdef ENABLE_RAIL_SLIM_MENU
+    (void)checkScanList;
     (void)scanList;
     return true;
 #else
+    if (checkScanList && att->exclude == true)
+        return false;
     if (!checkScanList)
         return true;
     if (!RADIO_IsChannelInScanList(att->scanlist, scanList)) {
