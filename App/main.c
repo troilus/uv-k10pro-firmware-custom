@@ -81,6 +81,10 @@
 #ifdef ENABLE_FEAT_K10_GPS
     #include "app/gps.h"
 #endif
+#include "app/k10_clock.h"
+#ifdef ENABLE_FEAT_K10_BLE
+    #include "driver/k10_ble.h"
+#endif
 
 #include "external/printf/printf.h"
 
@@ -228,6 +232,12 @@ void Main(void)
 
 #ifdef ENABLE_FEAT_K10_GPS
     GPS_Init();   // non-blocking presence probe also distinguishes K10 Basic
+#endif
+
+    K10_Clock_Init();   // keep a running RTC, else start LSE
+
+#ifdef ENABLE_FEAT_K10_BLE
+    K10_BLE_SetEnabled(gSetting_k10_ble);   // saved BLE switch, default off
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN_APRS

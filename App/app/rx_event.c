@@ -33,6 +33,11 @@ static void ev_drop(void)
         s_drops++;
 }
 
+/* Weak hook: the BLE host layer emits an unsolicited 0x0744 frame with this
+ * exact record, so the phone app receives pages as they decode. A firmware
+ * without BLE leaves it unresolved. */
+__attribute__((weak)) void RX_EVENT_OnRecord(const uint8_t *rec, uint8_t len);
+
 void RX_EVENT_Lbj(uint32_t addr, uint8_t func, const char *bcd, uint8_t len)
 {
     if (len > RX_EVENT_BCD_MAX)
@@ -44,17 +49,23 @@ void RX_EVENT_Lbj(uint32_t addr, uint8_t func, const char *bcd, uint8_t len)
         return;
     }
 
-    ev_put(RX_EVENT_LBJ);
-    ev_put(plen);
-    ev_put((uint8_t)(addr & 0xFFu));
-    ev_put((uint8_t)((addr >> 8) & 0xFFu));
-    ev_put((uint8_t)((addr >> 16) & 0xFFu));
-    ev_put((uint8_t)((addr >> 24) & 0xFFu));
-    ev_put(func);
+    uint8_t rec[2u + RX_EVENT_BCD_MAX + 5u];
+    rec[0] = RX_EVENT_LBJ;
+    rec[1] = plen;
+    rec[2] = (uint8_t)(addr & 0xFFu);
+    rec[3] = (uint8_t)((addr >> 8) & 0xFFu);
+    rec[4] = (uint8_t)((addr >> 16) & 0xFFu);
+    rec[5] = (uint8_t)((addr >> 24) & 0xFFu);
+    rec[6] = func;
     for (uint8_t i = 0; i < len; i++)
-        ev_put((uint8_t)bcd[i]);
+        rec[7u + i] = (uint8_t)bcd[i];
+
+    for (uint8_t i = 0; i < (uint8_t)(2u + plen); i++)
+        ev_put(rec[i]);
 
     s_pushPending = true;
+    if (RX_EVENT_OnRecord)
+        RX_EVENT_OnRecord(rec, (uint8_t)(2u + plen));
 }
 
 void RX_EVENT_Tdcs(const uint8_t *frame, uint8_t len)
@@ -66,12 +77,18 @@ void RX_EVENT_Tdcs(const uint8_t *frame, uint8_t len)
         return;
     }
 
-    ev_put(RX_EVENT_TDCS);
-    ev_put(len);
+    uint8_t rec[2u + RX_EVENT_CAP];
+    rec[0] = RX_EVENT_TDCS;
+    rec[1] = len;
     for (uint8_t i = 0; i < len; i++)
-        ev_put(frame[i]);
+        rec[2u + i] = frame[i];
+
+    for (uint8_t i = 0; i < (uint8_t)(2u + len); i++)
+        ev_put(rec[i]);
 
     s_pushPending = true;
+    if (RX_EVENT_OnRecord)
+        RX_EVENT_OnRecord(rec, (uint8_t)(2u + len));
 }
 
 uint8_t RX_EVENT_Read(uint8_t *out, uint8_t cap)

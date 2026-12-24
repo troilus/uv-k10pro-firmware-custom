@@ -111,44 +111,85 @@ void UI_GenerateChannelStringEx(char *pString, const bool bShowPrefix, const uin
     }
 }
 
+/* True for a GB2312 double-byte character at pString[i] (lead + trail). */
+static bool UI_IsCnPair(const char *pString, size_t i)
+{
+    const uint8_t hi = (uint8_t)pString[i];
+    const uint8_t lo = (uint8_t)pString[i + 1u];
+    return hi >= 0xA1u && hi <= 0xF7u && lo >= 0xA1u && lo <= 0xFEu;
+}
+
+/* Pixel width of a mixed ASCII/GB2312 string. ASCII advances by ascii_pitch,
+ * a Chinese glyph by 16 px in the big font and 9 px in the small one. */
+uint16_t UI_TextWidthBig(const char *pString)
+{
+    const size_t Length = strlen(pString);
+    uint16_t width = 0;
+
+    for (size_t i = 0; i < Length; i++) {
+        if ((i + 1u) < Length && UI_IsCnPair(pString, i)) {
+            width = (uint16_t)(width + 16u);
+            i++;
+        } else {
+            width = (uint16_t)(width + 8u);
+        }
+    }
+    return width;
+}
+
+uint16_t UI_TextWidthSmall(const char *pString)
+{
+    const size_t Length = strlen(pString);
+    uint16_t width = 0;
+
+    for (size_t i = 0; i < Length; i++) {
+        if ((i + 1u) < Length && UI_IsCnPair(pString, i)) {
+            width = (uint16_t)(width + 9u);
+            i++;
+        } else {
+            width = (uint16_t)(width + FONT_SMALL_WIDTH + 1u);
+        }
+    }
+    return width;
+}
+
 void UI_PrintStringBuffer(const char *pString, uint8_t *buffer, const uint8_t *font)
 {
     const size_t Length = strlen(pString);
-    const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
-    for (size_t i = 0; i < Length; i++) {
-        const uint32_t offset = i * char_spacing + 1;
+    unsigned int x = 0;
 
-        if ((uint8_t)pString[i] >= 0xA1u && (uint8_t)pString[i] <= 0xF7u &&
-            (i + 1u) < Length) {
+    for (size_t i = 0; i < Length; i++) {
+        if ((i + 1u) < Length && UI_IsCnPair(pString, i)) {
             const uint8_t hi = (uint8_t)pString[i];
             const uint8_t lo = (uint8_t)pString[i + 1u];
-            if (lo >= 0xA1u && lo <= 0xFEu) {
-                const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
-                uint8_t cnDot[RAL_FONT8_SIZE];
-                PY25Q16_ReadBuffer(RAL_FLASH_FONT8_BASE + idx * RAL_FONT8_SIZE,
-                                   cnDot, RAL_FONT8_SIZE);
-                memcpy(buffer + offset + 3u, cnDot, RAL_FONT8_SIZE);
-            }
+            const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
+            uint8_t cnDot[RAL_FONT8_SIZE];
+
+            PY25Q16_ReadBuffer(RAL_FLASH_FONT8_BASE + idx * RAL_FONT8_SIZE,
+                               cnDot, RAL_FONT8_SIZE);
+            memcpy(buffer + x + 1u, cnDot, RAL_FONT8_SIZE);
+            x += 9u;
             i++;
             continue;
         }
 
-        const unsigned int index = (unsigned char)pString[i] - ' ' - 1u;
         if (pString[i] > ' ' && pString[i] < 127) {
+            const unsigned int index = (unsigned char)pString[i] - ' ' - 1u;
 #ifdef ENABLE_FEAT_F4HWN_FW_ASSETS
             FW_ASSETS_Read(font + index * FONT_SMALL_WIDTH,
-                           buffer + offset, FONT_SMALL_WIDTH);
+                           buffer + x + 1u, FONT_SMALL_WIDTH);
 #else
             uint16_t bit = index * FONT_SMALL_WIDTH * 7u;
 
             for (uint8_t column = 0; column < FONT_SMALL_WIDTH; column++) {
                 const uint16_t byte = bit >> 3;
                 const uint16_t packed = font[byte] | ((uint16_t)font[byte + 1u] << 8);
-                buffer[offset + column] = (packed >> (bit & 7u)) & 0x7Fu;
+                buffer[x + 1u + column] = (packed >> (bit & 7u)) & 0x7Fu;
                 bit += 7u;
             }
 #endif
         }
+        x += FONT_SMALL_WIDTH + 1u;
     }
 }
 
@@ -161,41 +202,47 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 {
     size_t i;
     size_t Length = strlen(pString);
+    uint16_t text_width = 0;
+
+    for (i = 0; i < Length; i++)
+    {
+        if ((i + 1u) < Length && UI_IsCnPair(pString, i)) {
+            text_width = (uint16_t)(text_width + 16u);
+            i++;
+        } else {
+            text_width = (uint16_t)(text_width + Width);
+        }
+    }
 
     if (End > Start)
     {
         const size_t available = (size_t)End - Start + 1u;
-        const size_t required = Length * Width;
 
-        if (available > required)
-            Start += (available - required) / 2u;
+        if (available > text_width)
+            Start += (available - text_width) / 2u;
     }
 
+    unsigned int ofs = Start;
     for (i = 0; i < Length; i++)
     {
-        const unsigned int ofs   = (unsigned int)Start + (i * Width);
-
-        if ((uint8_t)pString[i] >= 0xA1u && (uint8_t)pString[i] <= 0xF7u &&
-            (i + 1u) < Length)
+        if ((i + 1u) < Length && UI_IsCnPair(pString, i))
         {
             const uint8_t hi = (uint8_t)pString[i];
             const uint8_t lo = (uint8_t)pString[i + 1u];
-            if (lo >= 0xA1u && lo <= 0xFEu)
-            {
-                const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
-                uint8_t cnDot[RAL_FONT16_SIZE];
-                PY25Q16_ReadBuffer(RAL_FLASH_FONT16_BASE + idx * RAL_FONT16_SIZE,
-                                   cnDot, RAL_FONT16_SIZE);
-                if (ofs + 16u <= LCD_WIDTH) {
-                    memcpy(gFrameBuffer[Line + 0] + ofs, cnDot + 0, 16u);
-                    memcpy(gFrameBuffer[Line + 1] + ofs, cnDot + 16, 16u);
-                }
+            const uint32_t idx = (uint32_t)(hi - 0xA1u) * 94u + (uint32_t)(lo - 0xA1u);
+            uint8_t cnDot[RAL_FONT16_SIZE];
+            PY25Q16_ReadBuffer(RAL_FLASH_FONT16_BASE + idx * RAL_FONT16_SIZE,
+                               cnDot, RAL_FONT16_SIZE);
+            if (ofs + 16u <= LCD_WIDTH) {
+                memcpy(gFrameBuffer[Line + 0] + ofs, cnDot + 0, 16u);
+                memcpy(gFrameBuffer[Line + 1] + ofs, cnDot + 16, 16u);
             }
+            ofs += 16u;
             i++;
             continue;
         }
 
-        if (pString[i] > ' ' && pString[i] < 127)
+        if (pString[i] > ' ' && pString[i] < 127 && ofs + Width <= LCD_WIDTH)
         {
             const unsigned int index = (unsigned char)pString[i] - ' ' - 1u;
             #ifdef ENABLE_FEAT_F4HWN_SET_FNT
@@ -208,6 +255,7 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
                                   gFrameBuffer[Line + 1] + ofs);
             #endif
         }
+        ofs += Width;
     }
 }
 
@@ -220,11 +268,10 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
 
 void UI_PrintStringSmall(const char *pString, uint8_t Start, uint8_t End, uint8_t Line, const uint8_t *font)
 {
-    const size_t Length = strlen(pString);
-    const unsigned int char_spacing = FONT_SMALL_WIDTH + 1u;
+    const uint16_t text_width = UI_TextWidthSmall(pString);
 
     if (End > Start) {
-        Start += (((End - Start) - Length * char_spacing) + 1) / 2;
+        Start += (((End - Start) - text_width) + 1) / 2;
     }
 
     UI_PrintStringBuffer(pString, gFrameBuffer[Line] + Start, font);
@@ -350,11 +397,8 @@ void UI_PrintStringSmallNormalInverse(const char *pString, uint8_t Start, uint8_
     UI_PrintStringSmallNormal(pString, Start, End, Line);
 
     // Now invert the framebuffer bits for the rendered area
-    uint8_t len = strlen(pString);
-    uint8_t char_width = 7; // small font is typically 6px wide
-
     uint8_t x_start = Start;
-    uint8_t x_end   = Start + (len * char_width) + 1;
+    uint8_t x_end   = (uint8_t)(Start + UI_TextWidthSmall(pString) + 1u);
 
     if (End != 0 && x_end > End)
         x_end = End;

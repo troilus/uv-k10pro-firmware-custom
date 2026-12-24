@@ -214,7 +214,9 @@
                 "ENABLE_FEAT_F4HWN_RAILPUSH": true,
                 "ENABLE_FEAT_F4HWN_EXT_FLASH_RW": true,
                 "ENABLE_BYP_RAW_DEMODULATORS": true,
-                "VERSION_STRING_2": "v0.0.2",
+                "ENABLE_FEAT_K10_BLE": true,
+                "ENABLE_CN_MENU": true,
+                "VERSION_STRING_2": "v0.0.3",
                 "EDITION_STRING": "RailRadio",
                 "TARGET": "f4hwn.railradio"
             }

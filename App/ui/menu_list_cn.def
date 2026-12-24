@@ -1,0 +1,237 @@
+/* Copyright 2023 Dual Tachyon
+ * https://github.com/DualTachyon
+ * Copyright 2026 Johan Denoyer (F4WAT) - https://github.com/jdenoy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *     Unless required by applicable law or agreed to in writing, software
+ *     distributed under the License is distributed on an "AS IS" BASIS,
+ *     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *     See the License for the specific language governing permissions and
+ *     limitations under the License.
+ */
+
+/*
+ * Menu list, in display order: MENU_ITEM(name, menu ID). Included twice by
+ * ui/menu.c, which builds MenuListId[] (internal flash, read everywhere) and
+ * MenuListName[] (firmware assets, read only to draw) from the same entries.
+ * No include guard on purpose. Names are at most MENU_NAME_SIZE - 1 chars.
+ */
+
+//          text,          menu ID
+    MENU_ITEM("步进",        MENU_STEP          )
+    MENU_ITEM("功率",       MENU_TXP           ) // was "TXP"
+    MENU_ITEM("收DCS",       MENU_R_DCS         ) // was "R_DCS"
+    MENU_ITEM("收CTCS",      MENU_R_CTCS        ) // was "R_CTCS"
+    MENU_ITEM("发DCS",       MENU_T_DCS         ) // was "T_DCS"
+    MENU_ITEM("发CTCS",      MENU_T_CTCS        ) // was "T_CTCS"
+    MENU_ITEM("频差方向",    MENU_SFT_D         ) // was "SFT_D"
+    MENU_ITEM("频差",      MENU_OFFSET        ) // was "OFFSET"
+    MENU_ITEM("宽/窄",         MENU_W_N           )
+#ifndef ENABLE_FEAT_F4HWN
+    MENU_ITEM("Scramb",      MENU_SCR           ) // was "SCR"
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("BusyCL",      MENU_BCL           ) // was "BCL"
+    MENU_ITEM("Compnd",      MENU_COMPAND       )
+#endif
+    MENU_ITEM("模式",        MENU_AM            ) // was "AM"
+#ifdef ENABLE_FEAT_F4HWN
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("TXLock",      MENU_TX_LOCK       )
+#endif
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("ChList",      MENU_LIST_CH       )
+#endif
+    MENU_ITEM("存储信道",    MENU_MEM_CH        ) // was "MEM-CH"
+    MENU_ITEM("删除信道",    MENU_DEL_CH        ) // was "DEL-CH"
+    MENU_ITEM("信道名称",    MENU_MEM_NAME      )
+
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("ScList",       MENU_S_LIST       )
+    MENU_ITEM("ScPri",        MENU_S_PRI        )
+    MENU_ITEM("PriCh1",       MENU_S_PRI_CH_1   )
+    MENU_ITEM("PriCh2",       MENU_S_PRI_CH_2   )
+    MENU_ITEM("ScnRev",      MENU_SC_REV        )
+#endif
+#ifndef ENABLE_FEAT_F4HWN
+    #ifdef ENABLE_NOAA
+        MENU_ITEM("NOAA-S",      MENU_NOAA_S    )
+    #endif
+#endif
+    MENU_ITEM("F1短按",      MENU_F1SHRT        )
+    MENU_ITEM("F1长按",      MENU_F1LONG        )
+    MENU_ITEM("F2短按",      MENU_F2SHRT        )
+    MENU_ITEM("F2长按",      MENU_F2LONG        )
+    MENU_ITEM("F3短按",      MENU_F3SHRT        ) // UV-K10 Pro blue side key
+    MENU_ITEM("F3长按",      MENU_F3LONG        )
+    MENU_ITEM("BND短",      MENU_BANDSHRT      ) // UV-K10 Pro BAND key, short
+    MENU_ITEM("BND长",      MENU_BANDLONG      ) // UV-K10 Pro BAND key, long
+    MENU_ITEM("M长按",      MENU_MLONG         )
+
+    MENU_ITEM("锁键盘",      MENU_AUTOLK        ) // was "AUTOLk"
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("TxTOut",      MENU_TOT           ) // was "TOT"
+#endif
+    MENU_ITEM("省电",      MENU_SAVE          ) // was "SAVE"
+    MENU_ITEM("BatTxt",      MENU_BAT_TXT       )
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("Mic",         MENU_MIC           )
+    MENU_ITEM("MicBar",      MENU_MIC_BAR       )
+#endif
+    MENU_ITEM("频道显",      MENU_MDF           ) // was "MDF"
+    MENU_ITEM("开机信息",    MENU_PONMSG        )
+    MENU_ITEM("背光时间",    MENU_ABR           ) // was "ABR"
+    MENU_ITEM("背光低",       MENU_ABR_MIN       )
+    MENU_ITEM("背光高",       MENU_ABR_MAX       )
+    MENU_ITEM("收发背光",    MENU_ABR_ON_TX_RX  )
+    MENU_ITEM("蜂鸣",        MENU_BEEP          )
+#ifdef ENABLE_VOICE
+    MENU_ITEM("Voice",       MENU_VOICE         )
+#endif
+    MENU_ITEM("尾音",       MENU_ROGER         )
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("STE",         MENU_STE           )
+    MENU_ITEM("RP STE",      MENU_RP_STE        )
+#endif
+    MENU_ITEM("1 Call",      MENU_1_CALL        )
+#ifdef ENABLE_DTMF_CALLING
+    MENU_ITEM("ANI ID",      MENU_ANI_ID        )
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("UPCode",      MENU_UPCODE        )
+    MENU_ITEM("DWCode",      MENU_DWCODE        )
+    MENU_ITEM("PTT ID",      MENU_PTT_ID        )
+    MENU_ITEM("D ST",        MENU_D_ST          )
+#ifdef ENABLE_DTMF_CALLING
+    MENU_ITEM("D Resp",      MENU_D_RSP         )
+    MENU_ITEM("D Hold",      MENU_D_HOLD        )
+#endif
+    MENU_ITEM("D Prel",      MENU_D_PRE         )
+#ifdef ENABLE_DTMF_CALLING
+    MENU_ITEM("D Decd",      MENU_D_DCD         )
+    MENU_ITEM("D List",      MENU_D_LIST        )
+#endif
+    MENU_ITEM("D Live",      MENU_D_LIVE_DEC    ) // live DTMF decoder
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("VOX",         MENU_VOX           )
+#endif
+#ifdef ENABLE_FEAT_F4HWN
+    MENU_ITEM("系统",      MENU_VOL           ) // was "VOL"
+#else
+    MENU_ITEM("BatVol",      MENU_VOL           ) // was "VOL"
+#endif
+    MENU_ITEM("RX模式",      MENU_TDR           )
+    MENU_ITEM("静噪",         MENU_SQL           )
+#ifdef ENABLE_FEAT_F4HWN
+    MENU_ITEM("功率设置",    MENU_SET_PWR       )
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("SetPTT",      MENU_SET_PTT       )
+    MENU_ITEM("SetTOT",      MENU_SET_TOT       )
+    MENU_ITEM("SetEOT",      MENU_SET_EOT       )
+#endif
+    MENU_ITEM("对比度",      MENU_SET_CTR       )
+    MENU_ITEM("反显",      MENU_SET_INV       )
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("SetLck",      MENU_SET_LCK       )
+    MENU_ITEM("SetMet",      MENU_SET_MET       )
+    MENU_ITEM("SetGUI",      MENU_SET_GUI       )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_AUDIO
+    MENU_ITEM("SetRxA",      MENU_SET_AUD       )
+    MENU_ITEM("SetRxG",      MENU_SET_RXG       ) // RX AF noise gate
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("SetTmr",      MENU_SET_TMR       )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_SLEEP
+    MENU_ITEM("SetOff",       MENU_SET_OFF      )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_NARROWER
+    MENU_ITEM("SetNFM",      MENU_SET_NFM       )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_VOL
+    MENU_ITEM("音量设置",    MENU_SET_VOL       )
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("SetKey",      MENU_SET_KEY       ) // RescueOps key, N/A without it
+#endif
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    MENU_ITEM("弹窗",      MENU_RALPOP        ) // LBJ/TDCS popup timeout
+    MENU_ITEM("提示",      MENU_RALALT        ) // LED / sound / both
+    MENU_ITEM("静音",      MENU_RALMUT        ) // mute speaker while receiving
+    MENU_ITEM("DEDGAN",      MENU_DEDGAN        ) // PA4 decode gain
+    MENU_ITEM("定位源",      MENU_LBJPRI        ) // GPS / A / B / C
+    MENU_ITEM("纬度",      MENU_RALLAT        ) // A/B/C latitude
+    MENU_ITEM("经度",      MENU_RALLON        ) // A/B/C longitude
+#endif
+#ifdef ENABLE_NOAA
+    MENU_ITEM("SetNWR",      MENU_NOAA_S    )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
+    MENU_ITEM("SetScn",      MENU_SET_SCN       )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_LOGO_SAV
+    MENU_ITEM("SetSav",      MENU_SET_SAV       )
+#endif
+#ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("SetCfg",      MENU_SET_CFG       ) // load another settings bank
+#endif
+#ifdef ENABLE_FEAT_F4HWN_CPY_CFG
+    MENU_ITEM("CpyCfg",      MENU_CPY_CFG       ) // copy the active bank onto another
+#endif
+#endif
+#ifdef ENABLE_FEAT_F4HWN_SET_FNT
+    MENU_ITEM("SetFnt",      MENU_SET_FNT       )
+#endif
+#endif
+    // In every edition, N/A without ENABLE_FEAT_K10_GPS or the GNSS module.
+    MENU_ITEM("GPS",         MENU_GPS           ) // UV-K10 Pro GNSS on/off
+    MENU_ITEM("蓝牙",      MENU_BLE         ) // UV-K10 Pro BLE on/off
+    MENU_ITEM("时区",       MENU_GPS_TZ        ) // timezone (UTC offset)
+    MENU_ITEM("呼号",      MENU_MY_CALL       ) // station callsign for the apps
+#ifndef ENABLE_RAIL_SLIM_MENU
+    // In every edition, N/A without APRS_OPTIONS_AVAILABLE (settings.h).
+    MENU_ITEM("AprsRx",      MENU_APRS          ) // background APRS RX at power-on
+    MENU_ITEM("AprsAk",      MENU_APRS_ACK      ) // auto-ACK numbered direct messages
+    MENU_ITEM("AprsBn",      MENU_APRS_BCN      ) // beacon with APRS's saved interval
+#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
+    MENU_ITEM("RfLog",       MENU_RF_LOG        ) // RX/TX logging (the RF Log app shows it)
+#endif
+#endif
+    MENU_ITEM("KeyMap",      MENU_KEYMAP        )
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("KeyInf",      MENU_KEYHELP       )
+#endif
+
+    MENU_ITEM("屏幕色彩",    MENU_SET_RGB       )
+
+    // hidden menu items from here on
+    // enabled if pressing both the PTT and upper side button at power-on
+#ifndef ENABLE_RAIL_SLIM_MENU
+    MENU_ITEM("F Lock",      MENU_F_LOCK        )
+#endif
+#ifndef ENABLE_FEAT_F4HWN
+    MENU_ITEM("Tx 200",      MENU_200TX         ) // was "200TX"
+    MENU_ITEM("Tx 350",      MENU_350TX         ) // was "350TX"
+    MENU_ITEM("Tx 500",      MENU_500TX         ) // was "500TX"
+#endif
+    MENU_ITEM("350段",      MENU_350EN         ) // was "350EN"
+#ifndef ENABLE_FEAT_F4HWN
+    MENU_ITEM("ScraEn",      MENU_SCREN         ) // was "SCREN"
+#endif
+#ifdef ENABLE_F_CAL_MENU
+    MENU_ITEM("FrCali",      MENU_F_CALI        ) // reference xtal calibration
+#endif
+    MENU_ITEM("电压校准",    MENU_BATCAL        ) // battery voltage calibration
+    MENU_ITEM("电池类别",    MENU_BATTYP        ) // battery type (UV-K10 Pro: K10 packs only)
+    MENU_ITEM("重置",       MENU_RESET         ) // might be better to move this to the hidden menu items ?
+
+    MENU_ITEM("",                              0xff               ) // end of list - DO NOT delete or move this this

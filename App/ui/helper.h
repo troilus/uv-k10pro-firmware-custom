@@ -69,6 +69,8 @@ void UI_PrintString(const char *pString, uint8_t Start, uint8_t End, uint8_t Lin
                                 uint8_t Line, uint8_t Width, uint8_t font);
 #endif
 void UI_PrintStringSmallNormal(const char *pString, uint8_t Start, uint8_t End, uint8_t Line);
+uint16_t UI_TextWidthBig(const char *pString);
+uint16_t UI_TextWidthSmall(const char *pString);
 uint8_t UI_PrintStringSmallCN(const char *pString, uint8_t Start, uint8_t Line);
 #ifdef ENABLE_FEAT_F4HWN_DW_MAINONLY
 uint8_t UI_PrintStringSmallCNBold(const char *pString, uint8_t Start, uint8_t Line);

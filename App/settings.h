@@ -148,9 +148,10 @@ enum ACTION_OPT_t {
     ACTION_OPT_GPS_INFO       = 25,   // UV-K10 Pro GNSS screen
     ACTION_OPT_APRS           = 26,   // resident background APRS (Bell 202) RX
     ACTION_OPT_MSG            = 27,   // RailRadio: LBJ <-> TDCS decode windows
-    ACTION_OPT_BAND           = 28,   // UV-K10 Pro BAND key, now configurable
+    ACTION_OPT_BAND           = 28,   // removed; ID kept for old EEPROM values
+    ACTION_OPT_BLE            = 29,   // UV-K10 Pro BLE on/off
 
-    ACTION_OPT_LEN            = 29
+    ACTION_OPT_LEN            = 30
 };
 
 /* RailRadio announcement bits: LED, pager sound, or both. */
@@ -408,20 +409,29 @@ void SETTINGS_SaveRal(void);
 #define K10_RGB_DEFAULT_BLUE  0u
 void SETTINGS_K10SaveRgb(uint8_t red, uint8_t green, uint8_t blue);
 
-// UV-K10 Pro GNSS: enabled, timezone index, manual summer time and a format
-// marker at 0xA186..0xA189 (app/gps.c). Kept outside gEeprom like the above.
+// UV-K10 Pro GNSS: enabled, timezone index and a format marker at
+// 0xA186..0xA189 (app/gps.c). The third byte is kept (always 0) so an old
+// GpsDST record still has the same 4-byte layout. Kept outside gEeprom.
 #define K10_GPS_ADDR          0x00A186u
 #define K10_GPS_MAGIC         0x5Bu   // 0x5A records (GPS on by default) are reset to off
 #define GPS_TZ_COUNT          38      // every UTC offset in use, UTC-12:00 .. UTC+14:00
 #define GPS_TZ_UTC            14      // index of UTC+00:00
-#define GPS_TZ_DEFAULT        15      // UTC+01:00
+#define GPS_TZ_DEFAULT        27      // UTC+08:00 (index of +32 quarter hours)
 // Every edition reads and writes the record, so the GPS menus, N/A without
 // ENABLE_FEAT_K10_GPS, keep their values for a later compatible build.
-typedef struct { uint8_t enabled, tz, dst; } gps_settings_t;
-void    SETTINGS_FetchGps(gps_settings_t *gps);     // defaults (off, UTC+01:00) without the marker
+typedef struct { uint8_t enabled, tz; } gps_settings_t;
+void    SETTINGS_FetchGps(gps_settings_t *gps);     // defaults (off, UTC+08:00) without the marker
 void    SETTINGS_SaveGps(const gps_settings_t *gps);
 void    SETTINGS_FormatGpsTz(char *s, uint8_t tz);  // "UTC+05:45"
-int16_t SETTINGS_GpsTzMinutes(uint8_t tz);          // UTC offset, without the GpsDST hour
+int16_t SETTINGS_GpsTzMinutes(uint8_t tz);          // UTC offset in minutes
+
+// UV-K10 Pro BLE module on/off, 2 bytes at 0xA1E8..0xA1E9. Kept outside
+// gEeprom so the overlay ABI and the EEPROM view stay unchanged.
+#define K10_BLE_ADDR          0x00A1E8u
+#define K10_BLE_MAGIC         0xB2u
+extern uint8_t gSetting_k10_ble;
+void SETTINGS_K10FetchBle(void);
+void SETTINGS_K10SaveBle(void);
 
 // UV-K10 Pro keypad mapping profile.  Kept outside gEeprom so the overlay
 // ABI/layout remains unchanged.  Unknown/erased values fall back to K1.

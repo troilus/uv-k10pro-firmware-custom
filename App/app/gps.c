@@ -73,7 +73,7 @@ static const char gpsFilterSky[] = "$PCAS03,1,0,1,1,1,0,0,0*02\r\n";
 gps_t gGps;
 
 #ifdef ENABLE_RAIL_SLIM_MENU
-static uint8_t  gpsDma[256];               // ~22 ms of 115200 baud between two polls
+static uint8_t  gpsDma[128];               // ~11 ms of 115200 baud between two polls
 #else
 static uint8_t  gpsDma[512];               // ~44 ms of 115200 baud between two polls
 #endif
@@ -257,11 +257,10 @@ bool GPS_KplugAllowed(void)
 
 static void GPS_ResetData(void)
 {
-    const uint8_t en = gGps.enabled, tz = gGps.tz, dst = gGps.dst;
+    const uint8_t en = gGps.enabled, tz = gGps.tz;
     memset(&gGps, 0, sizeof(gGps));
     gGps.enabled = en;
     gGps.tz      = tz;
-    gGps.dst     = dst;
     gGps.state   = en ? GPS_STATE_WAIT : GPS_STATE_OFF;
     gpsFixUpdated10ms = 0;
     gpsSilence500ms = 0;
@@ -272,7 +271,7 @@ static void GPS_ResetData(void)
 
 void GPS_SaveSettings(void)
 {
-    const gps_settings_t s = { gGps.enabled, gGps.tz, gGps.dst };
+    const gps_settings_t s = { gGps.enabled, gGps.tz };
     SETTINGS_SaveGps(&s);
 }
 
@@ -282,7 +281,6 @@ void GPS_Init(void)
     SETTINGS_FetchGps(&s);
     gGps.enabled = s.enabled;
     gGps.tz      = s.tz;
-    gGps.dst     = s.dst;
 
     /* Escape hatch: EXIT held at power-on keeps the GNSS, including the
      * presence probe, off for this session (not saved). */
@@ -645,7 +643,7 @@ void GPS_Tick500ms(void)
 }
 
 // ---------------------------------------------------------------------------
-// Local time settings (the GpsTZ and GpsDST menus)
+// Local time settings (the GpsTZ menu)
 
 int16_t GPS_TzMinutes(void)
 {

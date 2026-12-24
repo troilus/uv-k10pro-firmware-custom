@@ -37,6 +37,9 @@
 #ifdef ENABLE_FEAT_K10_GPS
     #include "app/gps.h"
 #endif
+#ifdef ENABLE_FEAT_K10_BLE
+    #include "driver/k10_ble.h"
+#endif
 #include "audio.h"
 #ifdef ENABLE_FMRADIO_EMBEDDED
     #include "driver/bk1080.h"
@@ -70,10 +73,6 @@
     #include "ui/menu.h"
 #endif
 
-#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) && !defined(ENABLE_FEAT_F4HWN_BEAM)
-static void ACTION_Beam(void);
-#endif
-
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
 static void ACTION_ToneCall(void);
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
@@ -91,7 +90,6 @@ static void ACTION_1750(void);
 #if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
 void ACTION_Msg(void);
 #endif
-void ACTION_Band(void);
 
 #ifndef ENABLE_RAIL_SLIM_MENU
 inline static void ACTION_ScanRestart() { ACTION_Scan(true); };
@@ -104,6 +102,18 @@ static void ACTION_Gps(void)
 {
     GPS_SetEnabled(!gGps.enabled);
     gUpdateDisplay = true;
+}
+#endif
+
+#ifdef ENABLE_FEAT_K10_BLE
+/* UV-K10 Pro BLE on/off from a side key. */
+static void ACTION_Ble(void)
+{
+    gSetting_k10_ble = !gSetting_k10_ble;
+    SETTINGS_K10SaveBle();
+    K10_BLE_SetEnabled(gSetting_k10_ble);
+    gUpdateDisplay = true;
+    gUpdateStatus = true;
 }
 #endif
 
@@ -160,21 +170,11 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
 
     #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
         [ACTION_OPT_POWER_HIGH] = &ACTION_Power_High,
-        [ACTION_OPT_REMOVE_OFFSET] = &ACTION_Remove_Offset,
     #endif
-#endif
-#if defined(ENABLE_FEAT_F4HWN_BEAM) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-    [ACTION_OPT_BEAM] = &ACTION_Beam,
 #endif
 /* The action opens the RF Log app: none without overlay apps. */
 #if defined(ENABLE_FEAT_F4HWN_RXTX_LOG) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
     [ACTION_OPT_RXTX_LOG] = &ACTION_RxTxLog,
-#endif
-#if defined(ENABLE_FEAT_F4HWN_FOXHUNT) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-    [ACTION_OPT_FOXHUNT] = &ACTION_FoxHunt,
-#endif
-#if defined(ENABLE_FEAT_F4HWN_BEACON) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-    [ACTION_OPT_BEACON] = &ACTION_Beacon,
 #endif
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
     [ACTION_OPT_TONECALL] = &ACTION_ToneCall,
@@ -187,7 +187,9 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
 #if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
     [ACTION_OPT_MSG] = &ACTION_Msg,
 #endif
-    [ACTION_OPT_BAND] = &ACTION_Band,
+#ifdef ENABLE_FEAT_K10_BLE
+    [ACTION_OPT_BLE] = &ACTION_Ble,
+#endif
 };
 
 static_assert(ARRAY_SIZE(action_opt_table) == ACTION_OPT_LEN);
@@ -203,7 +205,8 @@ static_assert(ACTION_OPT_GPS_INFO == 25);
 static_assert(ACTION_OPT_APRS == 26);
 static_assert(ACTION_OPT_MSG == 27);
 static_assert(ACTION_OPT_BAND == 28);
-static_assert(ACTION_OPT_LEN == 29);
+static_assert(ACTION_OPT_BLE == 29);
+static_assert(ACTION_OPT_LEN == 30);
 
 bool ACTION_IsAvailable(uint8_t action)
 {
@@ -225,15 +228,6 @@ bool ACTION_IsAvailable(uint8_t action)
      * its shortcut: the switch picks the shortcut ID. */
     uint8_t shortcut;
     switch (action) {
-#ifndef ENABLE_FEAT_F4HWN_FOXHUNT
-        case ACTION_OPT_FOXHUNT:  shortcut = APP_SHORTCUT_FOXHUNT;  break;
-#endif
-#ifndef ENABLE_FEAT_F4HWN_BEACON
-        case ACTION_OPT_BEACON:   shortcut = APP_SHORTCUT_BEACON;   break;
-#endif
-#ifndef ENABLE_FEAT_F4HWN_BEAM
-        case ACTION_OPT_BEAM:     shortcut = APP_SHORTCUT_BEAM;     break;
-#endif
         case ACTION_OPT_TONECALL: shortcut = APP_SHORTCUT_TONECALL; break;
 #ifdef ENABLE_FEAT_F4HWN_APRS
         case ACTION_OPT_APRS:     shortcut = APP_SHORTCUT_APRS;     break;
@@ -425,17 +419,7 @@ inline static bool ACTION_IsBlockedInFM(uint8_t action)
     #endif
     #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
         case ACTION_OPT_POWER_HIGH:
-        case ACTION_OPT_REMOVE_OFFSET:
     #endif
-#endif
-#if defined(ENABLE_FEAT_F4HWN_BEAM) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-        case ACTION_OPT_BEAM:
-#endif
-#if defined(ENABLE_FEAT_F4HWN_FOXHUNT) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-        case ACTION_OPT_FOXHUNT:
-#endif
-#if defined(ENABLE_FEAT_F4HWN_BEACON) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-        case ACTION_OPT_BEACON:
 #endif
 #if defined(ENABLE_FEAT_F4HWN_APRS) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
         case ACTION_OPT_APRS:
@@ -628,13 +612,6 @@ static void ACTION_LaunchApp(uint8_t shortcut)
 }
 #endif
 
-#if defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS) && !defined(ENABLE_FEAT_F4HWN_BEAM)
-static void ACTION_Beam(void)
-{
-    ACTION_LaunchApp(APP_SHORTCUT_BEAM);
-}
-#endif
-
 #ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
 static void ACTION_ToneCall(void)
 {
@@ -670,42 +647,12 @@ void ACTION_Spectrum(void)
 }
 #endif
 
-#if defined(ENABLE_FEAT_F4HWN_FOXHUNT) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-void ACTION_FoxHunt(void)
-{
-#ifdef ENABLE_FEAT_F4HWN_FOXHUNT
-    APP_RunFoxHunt();
-    GUI_SelectNextDisplay(DISPLAY_MAIN);
-#else
-    ACTION_LaunchApp(APP_SHORTCUT_FOXHUNT);
-#endif
-}
-#endif
-
-#if defined(ENABLE_FEAT_F4HWN_BEACON) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
-void ACTION_Beacon(void)
-{
-#ifdef ENABLE_FEAT_F4HWN_BEACON
-    APP_RunBeacon();
-    GUI_SelectNextDisplay(DISPLAY_MAIN);
-#else
-    ACTION_LaunchApp(APP_SHORTCUT_BEACON);
-#endif
-}
-#endif
-
 #if defined(ENABLE_FEAT_F4HWN_APRS) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
 void ACTION_Aprs(void)
 {
     ACTION_LaunchApp(APP_SHORTCUT_APRS);   /* the APRS app, on APRS RX */
 }
 #endif
-
-
-void ACTION_Band(void)
-{
-    MAIN_K10_NextBand();
-}
 
 #if defined(ENABLE_FEAT_F4HWN_LBJ) && defined(ENABLE_FEAT_F4HWN_TDCS)
 /* MSGBOX: one key, the two decode windows.  The window on screen decides the

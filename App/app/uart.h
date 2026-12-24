@@ -24,6 +24,10 @@
 #if defined(ENABLE_FEAT_K10_GPS) && !defined(ENABLE_UART) && defined(ENABLE_FEAT_F4HWN)
 #define ENABLE_K10_KPLUG_SERIAL
 #endif
+/* BLE reuses the VCP command buffer: the two links are never used at once. */
+#if defined(ENABLE_FEAT_K10_BLE) && defined(ENABLE_USB)
+#define ENABLE_K10_BLE_PORT
+#endif
 
 enum
 {
@@ -35,6 +39,9 @@ enum
 #endif
 #ifdef ENABLE_K10_KPLUG_SERIAL
     UART_PORT_KPLUG,
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    UART_PORT_BLE,
 #endif
 };
 

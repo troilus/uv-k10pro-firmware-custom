@@ -66,6 +66,9 @@ static uint8_t gRalPosEditLen;
 #ifdef ENABLE_FEAT_K10_GPS
     #include "app/gps.h"
 #endif
+#ifdef ENABLE_FEAT_K10_BLE
+    #include "driver/k10_ble.h"
+#endif
 #ifdef ENABLE_FEAT_F4HWN_APRS
     #include "app/aprs.h"
 #endif
@@ -365,7 +368,6 @@ bool MENU_IsUnavailable(uint8_t menu_id)
 #endif
     case MENU_GPS:
     case MENU_GPS_TZ:
-    case MENU_GPS_DST:
 #ifdef ENABLE_FEAT_K10_GPS
         /* No GNSS module (K10 Basic). UNKNOWN is the non-blocking probe, not
          * proof that the module is missing: only a probe that found nothing
@@ -373,6 +375,12 @@ bool MENU_IsUnavailable(uint8_t menu_id)
         return GPS_IsAbsent();
 #else
         return true;    // no GNSS code
+#endif
+    case MENU_BLE:
+#ifndef ENABLE_FEAT_K10_BLE
+        return true;
+#else
+        return false;
 #endif
     default:
         return false;
@@ -710,7 +718,7 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
 #endif
 
         case MENU_GPS:
-        case MENU_GPS_DST:
+        case MENU_BLE:
             *pMax = 1;
             break;
         case MENU_GPS_TZ:
@@ -1339,9 +1347,13 @@ void MENU_AcceptSetting(void)
             gGps.tz = gSubMenuSelection;
             GPS_SaveSettings();
             break;
-        case MENU_GPS_DST:
-            gGps.dst = gSubMenuSelection;
-            GPS_SaveSettings();
+#endif
+#ifdef ENABLE_FEAT_K10_BLE
+        case MENU_BLE:
+            gSetting_k10_ble = gSubMenuSelection != 0;
+            SETTINGS_K10SaveBle();
+            K10_BLE_SetEnabled(gSetting_k10_ble);
+            gUpdateStatus = true;
             break;
 #endif
 
@@ -1899,21 +1911,19 @@ void MENU_ShowCurrentSetting(void)
         case MENU_GPS_TZ:
             gSubMenuSelection = gGps.tz;
             break;
-        case MENU_GPS_DST:
-            gSubMenuSelection = gGps.dst;
-            break;
 #else
         case MENU_GPS:
         case MENU_GPS_TZ:
-        case MENU_GPS_DST:
         {
             gps_settings_t s;
             SETTINGS_FetchGps(&s);
-            gSubMenuSelection = menu_id == MENU_GPS ? s.enabled :
-                                menu_id == MENU_GPS_TZ ? s.tz : s.dst;
+            gSubMenuSelection = menu_id == MENU_GPS ? s.enabled : s.tz;
             break;
         }
 #endif
+        case MENU_BLE:
+            gSubMenuSelection = gSetting_k10_ble;
+            break;
 
 #ifndef ENABLE_RAIL_SLIM_MENU
 #ifdef ENABLE_FEAT_F4HWN_RXTX_LOG

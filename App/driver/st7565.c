@@ -388,15 +388,15 @@ const uint8_t cmds[] = {
     //#if !defined(ENABLE_SPECTRUM) || !defined(ENABLE_FMRADIO)
     void ST7565_Gauge(uint8_t line, uint8_t min, uint8_t max, uint8_t value)
     {
-        gFrameBuffer[line][54] = 0x0c;
-        gFrameBuffer[line][55] = 0x12;
+        gFrameBuffer[line][66] = 0x0c;
+        gFrameBuffer[line][67] = 0x12;
 
-        gFrameBuffer[line][121] = 0x12;
-        gFrameBuffer[line][122] = 0x0c;
+        gFrameBuffer[line][125] = 0x12;
+        gFrameBuffer[line][126] = 0x0c;
 
-        uint8_t filled = map(value, min, max, 56, 120);
+        uint8_t filled = map(value, min, max, 68, 124);
 
-        for (uint8_t i = 56; i <= 120; i++) {
+        for (uint8_t i = 68; i <= 124; i++) {
             gFrameBuffer[line][i] = (i <= filled) ? 0x2d : 0x21;
         }
     }

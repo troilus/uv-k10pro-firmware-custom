@@ -194,8 +194,8 @@
 #endif
     // In every edition, N/A without ENABLE_FEAT_K10_GPS or the GNSS module.
     MENU_ITEM("GPS",         MENU_GPS           ) // UV-K10 Pro GNSS on/off
+    MENU_ITEM("BLE",         MENU_BLE           ) // UV-K10 Pro BLE on/off
     MENU_ITEM("GpsTZ",       MENU_GPS_TZ        ) // timezone (UTC offset)
-    MENU_ITEM("GpsDST",      MENU_GPS_DST       ) // manual summer time, +1 h
     MENU_ITEM("MyCall",      MENU_MY_CALL       ) // station callsign for the apps
 #ifndef ENABLE_RAIL_SLIM_MENU
     // In every edition, N/A without APRS_OPTIONS_AVAILABLE (settings.h).

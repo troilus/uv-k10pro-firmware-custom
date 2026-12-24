@@ -1338,8 +1338,9 @@ static void UI_DrawMainRxTriangle(bool now)
     uint8_t *p = gFrameBuffer[0];
 
     if (gCurrentFunction == FUNCTION_TRANSMIT) {
-        /* "TX" lives at x=8; only clear the triangle. */
-        memset(p, 0, sizeof(BITMAP_VFO_Default));
+        /* In the single layout TX is not printed at x=8; clear the whole
+         * marker area so an old ">>" leaves nothing behind. */
+        memset(p, 0, isSingleLayout() ? 14u : sizeof(BITMAP_VFO_Default));
     } else {
         memset(p, 0, 14u);
         if (mainRx) {
@@ -1931,9 +1932,10 @@ void UI_DisplayMain(void)
 
             {
                 if (activeTxVFO == vfo_num)
-                {   // show the TX symbol
+                {   // show the TX symbol (single layout keeps only x=0 markers)
                     mode = VFO_MODE_TX;
-                    UI_PrintStringSmallBold("TX", 8, 0, line);
+                    if (!isSingleLayout())
+                        UI_PrintStringSmallBold("TX", 8, 0, line);
 
                 }
             }
@@ -1977,7 +1979,8 @@ void UI_DisplayMain(void)
                             #endif
                         }
 
-                        UI_PrintStringSmallBold(String, 8, 0, line);
+                        if (!isSingleLayout())
+                            UI_PrintStringSmallBold(String, 8, 0, line);
                     // }
 #else
                     UI_PrintStringSmallBold("RX", 8, 0, line);
@@ -1990,7 +1993,7 @@ void UI_DisplayMain(void)
                 }
             }
             else {
-                if(RxOnVfofrequency == frequency
+                if (!isSingleLayout() && RxOnVfofrequency == frequency
 #if defined(ENABLE_FEAT_F4HWN_SCAN_FASTER) && defined(ENABLE_FEAT_F4HWN_SCAN_RSSI)
                     && !CHFRSCANNER_HasScanRssiSparkline()
 #endif

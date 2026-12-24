@@ -43,7 +43,6 @@ typedef struct {
     // settings (saved at K10_GPS_ADDR)
     uint8_t  enabled;
     uint8_t  tz;        // index in the UTC offset table
-    uint8_t  dst;       // manual summer time: +1 h when set
     // live data
     uint8_t  state;
     bool     timeValid; // UTC date and time received
@@ -101,9 +100,8 @@ bool GPS_KplugAllowed(void);
 enum { GPS_ICON_NONE = 0, GPS_ICON_FIX, GPS_ICON_NO_FIX };
 uint8_t GPS_StatusIcon(void);
 
-/* UTC offset of the GpsTZ menu in minutes, without the GpsDST hour; the
- * GPS INFO action opens the GPS Info app, which reads it through radio_ctl
- * (APP_RADIO_GNSS_TZ). */
+/* UTC offset of the GpsTZ menu in minutes; the GPS INFO action opens the
+ * GPS Info app, which reads it through radio_ctl (APP_RADIO_GNSS_TZ). */
 int16_t GPS_TzMinutes(void);
 
 #endif

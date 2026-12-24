@@ -65,6 +65,12 @@ void SETTINGS_InitEEPROM(void)
 {
     uint8_t Data[16] = {0};
 
+#ifdef ENABLE_FEAT_K10_BLE
+    /* The BLE switch lives outside gEeprom (0xA1E8); restore it here so a
+     * reboot keeps the module state and the MENU_BLE row matches it. */
+    SETTINGS_K10FetchBle();
+#endif
+
     //
     // Version check
     // Read stored version from EEPROM and compare with VERSION_STRING_2
@@ -331,9 +337,9 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
 #ifdef ENABLE_FEAT_F4HWN_LBJ
             gK10BandShortAction = ACTION_OPT_MSG;
 #else
-            gK10BandShortAction = ACTION_OPT_BAND;
+            gK10BandShortAction = ACTION_OPT_NONE;
 #endif
-            gK10BandLongAction  = ACTION_OPT_BAND;
+            gK10BandLongAction  = ACTION_OPT_NONE;
         }
     }
 #ifdef ENABLE_FEAT_F4HWN_LBJ
@@ -355,6 +361,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         PY25Q16_ReadBuffer(K10_KEYPAD_MAP_ADDR, &keymap, sizeof(keymap));
         gK10KeypadMap = keymap <= K10_KEYPAD_MAP_K10 ? keymap : K10_KEYPAD_MAP_K1;
     }
+    SETTINGS_K10FetchBle();
     gEeprom.SCAN_RESUME_MODE             = (Data[5] < 105)            ? Data[5] : 14;
     gEeprom.AUTO_KEYPAD_LOCK             = (Data[6] < 41)             ? Data[6] : 0;
 #ifdef ENABLE_FEAT_F4HWN
@@ -715,7 +722,9 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
             const uint8_t a = *actions[i];
             if (a == ACTION_OPT_SCAN || a == ACTION_OPT_VOX ||
                 a == ACTION_OPT_1750 || a == ACTION_OPT_PTT ||
-                a == ACTION_OPT_RXA)
+                a == ACTION_OPT_RXA || a == ACTION_OPT_BEAM ||
+                a == ACTION_OPT_REMOVE_OFFSET || a == ACTION_OPT_FOXHUNT ||
+                a == ACTION_OPT_BEACON || a == ACTION_OPT_BAND)
                 *actions[i] = ACTION_OPT_NONE;
         }
     }
@@ -1126,6 +1135,7 @@ uint8_t gK10Key3LongAction;
 uint8_t gK10KeypadMap;
 uint8_t gK10BandShortAction;
 uint8_t gK10BandLongAction;
+uint8_t gSetting_k10_ble;
 
 #ifdef ENABLE_FEAT_F4HWN_LBJ
 uint8_t gRalPopupTime;
@@ -1191,6 +1201,19 @@ void SETTINGS_K10SaveKeypadMap(void)
 {
     PY25Q16_WriteBuffer(K10_KEYPAD_MAP_ADDR, &gK10KeypadMap,
                         sizeof(gK10KeypadMap), false);
+}
+
+void SETTINGS_K10FetchBle(void)
+{
+    uint8_t rec[2];
+    PY25Q16_ReadBuffer(K10_BLE_ADDR, rec, sizeof(rec));
+    gSetting_k10_ble = (rec[1] == K10_BLE_MAGIC) ? (rec[0] != 0) : 0;
+}
+
+void SETTINGS_K10SaveBle(void)
+{
+    const uint8_t rec[2] = { gSetting_k10_ble ? 1u : 0u, K10_BLE_MAGIC };
+    PY25Q16_WriteBuffer(K10_BLE_ADDR, rec, sizeof(rec), false);
 }
 
 void SETTINGS_SaveVfoIndices(void)
@@ -1663,7 +1686,7 @@ void SETTINGS_SaveAprsOptions(uint8_t options)
     PY25Q16_WriteBuffer(K10_APRS_ADDR, rec, sizeof(rec), false);
 }
 
-// UV-K10 Pro GNSS: 4 bytes at K10_GPS_ADDR = enabled, tz index, dst, marker.
+// UV-K10 Pro GNSS: 4 bytes at K10_GPS_ADDR = enabled, tz index, 0, marker.
 void SETTINGS_FetchGps(gps_settings_t *gps)
 {
     uint8_t rec[4];
@@ -1671,17 +1694,15 @@ void SETTINGS_FetchGps(gps_settings_t *gps)
     if (rec[3] == K10_GPS_MAGIC) {
         gps->enabled = rec[0] != 0;
         gps->tz      = rec[1] < GPS_TZ_COUNT ? rec[1] : GPS_TZ_DEFAULT;
-        gps->dst     = rec[2] != 0;
     } else {
         gps->enabled = 0;   // off until switched on in the menu (still experimental)
         gps->tz      = GPS_TZ_DEFAULT;
-        gps->dst     = 0;
     }
 }
 
 void SETTINGS_SaveGps(const gps_settings_t *gps)
 {
-    const uint8_t rec[4] = { gps->enabled, gps->tz, gps->dst, K10_GPS_MAGIC };
+    const uint8_t rec[4] = { gps->enabled, gps->tz, 0, K10_GPS_MAGIC };
     PY25Q16_WriteBuffer(K10_GPS_ADDR, rec, sizeof(rec), false);
 }
 

@@ -28,6 +28,10 @@
 #ifdef ENABLE_FEAT_K10_GPS
     #include "app/gps.h"
 #endif
+#include "app/k10_clock.h"
+#ifdef ENABLE_FEAT_K10_BLE
+    #include "driver/k10_ble.h"
+#endif
 #include "bitmaps.h"
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_HOT_CFG
 #include "driver/mb_flash.h"
@@ -219,18 +223,36 @@ void UI_DisplayStatus()
 
     /* PTT mode indicator (CL/OP) hidden, matching K1. */
 
-#ifdef ENABLE_FEAT_K10_GPS
+#ifdef ENABLE_FEAT_K10_BLE
     {
-        /* Location marker, columns 60..69. The lock/F/mute/light slot starts
-         * at 70. Both forms use rows 0..6 only, like the light icon; bit 7
-         * (the bottom row) stays clear. */
-        const uint8_t icon = GPS_StatusIcon();
-        if (icon != GPS_ICON_NONE)
-            FW_ASSETS_Read(gpsIcon[icon - 1u], line + 60u, sizeof(gpsIcon[0]));
+        /* Bluetooth marker, columns 35..43: module on = outline, a phone is
+         * connected = 9 px rounded box with the glyph inverted. Nothing when
+         * the BLE switch is off. */
+        static const uint8_t gBt[5] = { 0x14, 0x08, 0x3E, 0x2A, 0x14 };
+        if (K10_BLE_IsEnabled()) {
+            const uint8_t st = K10_BLE_Linked() ? 2u : 1u;
+            for (uint8_t i = 0; i < 9u; i++) {
+                const uint8_t c = (i >= 2u && i <= 6u) ? gBt[i - 2u] : 0u;
+                line[35u + i] = (st == 2u)
+                    ? (uint8_t)(((i == 0u || i == 8u) ? 0x3Eu : 0x7Fu) ^ c)
+                    : c;
+            }
+        }
     }
 #endif
 
-    x = MAX(x1, 69u);
+#ifdef ENABLE_FEAT_K10_GPS
+    {
+        /* Location marker, columns 44..53 (glyph 45..51). The lock/F/mute/
+         * light slot starts at 87 (painted from 88). Both forms use rows 0..6
+         * only, like the light icon; bit 7 (the bottom row) stays clear. */
+        const uint8_t icon = GPS_StatusIcon();
+        if (icon != GPS_ICON_NONE)
+            FW_ASSETS_Read(gpsIcon[icon - 1u], line + 44u, sizeof(gpsIcon[0]));
+    }
+#endif
+
+    x = MAX(x1, 87u);
 
     const void *src = NULL;   // Pointer to the font/bitmap to copy
     size_t size = 0;          // Size of the font/bitmap
@@ -299,12 +321,29 @@ void UI_DisplayStatus()
         FW_ASSETS_Read(src, line + x + 1, size);
     }
 
+    /* Local clock HH:MM from the K10 RTC, after the Bluetooth and GPS
+     * markers; "--:--" until the RTC has a valid time. */
+    if (K10_Clock_Valid()) {
+        k10_tm_t tm;
+        K10_Clock_Split(K10_Clock_Local(), &tm);
+        sprintf(str, "%02u:%02u", tm.hour, tm.min);
+    } else {
+        strcpy(str, "--:--");
+    }
+    UI_PrintStringSmallBufferBold(str, line + 52u);
+
     /* Top-left voltage and top-right percentage, both bold (same as K1). */
     unsigned int x2 = LCD_WIDTH;
     switch (gSetting_battery_text) {
         case 1:
         case 3:
             UI_PrintStringSmallBufferBold(voltage, line + 0);
+            /* UI_PrintStringBuffer() starts at offset 1. Shift the five
+             * glyphs one column left so column 34 is a gap before the
+             * Bluetooth marker at column 35. */
+            for (unsigned int i = 0; i < 34u; i++)
+                line[i] = line[i + 1u];
+            line[34u] = 0;
             break;
         default:
             break;
@@ -326,17 +365,22 @@ void UI_DisplayStatus()
         char text[sizeof(CategoryNames[0])];   // longest label ("Channels") + NUL
         uint8_t n = 0;
 
+#ifdef ENABLE_CN_MENU
+        /* The 3x5 status capsule has no Chinese glyphs, so keep "MENU" there. */
+        strcpy(text, "MENU");
+#else
         if (gMenuLevel == MENU_LEVEL_CAT)
             strcpy(text, "MENU");
         else
             FW_ASSETS_STRCPY(text, CategoryNames, gMenuCategory);
+#endif
 
         // & 0xDF uppercases letters (labels are letters only).
         for (; text[n] != '\0'; n++)
             text[n] = (char)(text[n] & 0xDFu);
 
-        // Clear through the last pixel of the three-letter receiver-mode bitmap.
-        memset(line, 0, 36u);
+        // Clear the voltage through the gap before the Bluetooth marker.
+        memset(line, 0, 35u);
         GUI_DisplaySmallestInverse(text, 2, 0, true, true, (uint8_t)(2u + n * 4u));
     }
 #endif

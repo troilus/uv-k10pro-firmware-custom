@@ -34,6 +34,10 @@
 #ifdef ENABLE_FEAT_K10_GPS
     #include "app/gps.h"
 #endif
+#include "app/k10_clock.h"
+#ifdef ENABLE_FEAT_K10_BLE
+    #include "driver/k10_ble.h"
+#endif
 #include "app/dtmf.h"
 #ifdef ENABLE_FMRADIO_EMBEDDED
     #include "app/fm.h"
@@ -2104,8 +2108,15 @@ void APP_TimeSlice10ms(void)
 #ifdef ENABLE_FEAT_K10_GPS
     GPS_Poll();
 #endif
+#ifdef ENABLE_FEAT_K10_BLE
+    K10_BLE_Service10ms();
+#endif
 #ifdef ENABLE_K10_KPLUG_SERIAL
     UART_KplugTick();
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    if (UART_IsCommandAvailable(UART_PORT_BLE))
+        UART_HandleCommand(UART_PORT_BLE);
 #endif
 
     BACKLIGHT_Update();
@@ -2305,6 +2316,7 @@ void APP_TimeSlice500ms(void)
 #ifdef ENABLE_FEAT_K10_GPS
     GPS_Tick500ms();
 #endif
+    K10_Clock_Tick500ms();
 #ifdef ENABLE_FEAT_F4HWN_ACTION_PICKER
     if (gActionPickerKey != 0 && gActionPickerTimeout_500ms > 0 &&
         --gActionPickerTimeout_500ms == 0)

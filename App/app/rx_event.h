@@ -37,6 +37,10 @@ uint8_t RX_EVENT_Read(uint8_t *out, uint8_t cap);
 /* Records dropped because the ring was full, cleared by the read. */
 uint8_t RX_EVENT_TakeDrops(void);
 
+/* Weak hook fired on each decoded record (rec = [type][len][payload]). The
+ * BLE host layer overrides it to emit an unsolicited 0x0744 frame. */
+void RX_EVENT_OnRecord(const uint8_t *rec, uint8_t len);
+
 /* A page was queued since the last call: the push tick may read one record. */
 bool    RX_EVENT_ConsumePush(void);
 void    RX_EVENT_NotifyPush(void);

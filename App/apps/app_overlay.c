@@ -1128,7 +1128,7 @@ static int32_t app_radio_ctl(uint8_t op, uint32_t arg, void *out)
                 return APP_RADIO_ERROR;
             app_gnss_tz_t *const tz = (app_gnss_tz_t *)out;
             tz->zone_min = GPS_TzMinutes();
-            tz->dst      = gGps.dst ? 1u : 0u;
+            tz->dst      = 0u;   /* GpsDST was removed; field kept for app ABI */
             tz->reserved = 0u;
             return 0;
         }

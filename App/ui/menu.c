@@ -55,17 +55,31 @@
 #endif
 
 
+/* Left menu list: 64 px holds four 16x16 Chinese glyphs; the right column
+ * starts at x=66 after the separator. */
+#define UI_MENU_LIST_WIDTH 8u
+#define UI_MENU_ITEM_X1    (8u * UI_MENU_LIST_WIDTH + 2u)
+#define UI_MENU_ITEM_X2    (LCD_WIDTH - 1u)
+
 #define MENU_ITEM(name, id) id,
 const uint8_t MenuListId[] =
 {
+#ifdef ENABLE_CN_MENU
+#include "menu_list_cn.def"
+#else
 #include "menu_list.def"
+#endif
 };
 #undef MENU_ITEM
 
 #define MENU_ITEM(name, id) name,
 const char MenuListName[][MENU_NAME_SIZE] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+#include "menu_list_cn.def"
+#else
 #include "menu_list.def"
+#endif
 };
 #undef MENU_ITEM
 
@@ -124,7 +138,11 @@ const char gSubMenu_TXP[][6] FW_ASSET =
 
 const char gSubMenu_SFT_D[][4] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+    "关",
+#else
     "OFF",
+#endif
     "+",
     "-"
 };
@@ -137,14 +155,23 @@ const char gSubMenu_W_N[][7] FW_ASSET =
 
 const char gSubMenu_OFF_ON[][4] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+    "关",
+    "开"
+#else
     "OFF",
     "ON"
+#endif
 };
 
 #ifdef ENABLE_FEAT_F4HWN_LBJ
 const char gSubMenu_RAL_POP[][4] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+    "开",
+#else
     "ON",
+#endif
     "3s",
     "5s",
     "10s",
@@ -152,7 +179,11 @@ const char gSubMenu_RAL_POP[][4] FW_ASSET =
 };
 const char gSubMenu_RAL_ALT[][6] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+    "关",
+#else
     "OFF",
+#endif
     "LED",
     "SOUND",
     "S+LED"
@@ -335,7 +366,11 @@ const char gSubMenu_PONMSG[][8] FW_ASSET =
 #ifdef ENABLE_FEAT_F4HWN_LOGO
     "LOGO",
 #endif
+#ifdef ENABLE_CN_MENU
+    "无"
+#else
     "NONE"
+#endif
 };
 
 #if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV)
@@ -350,12 +385,15 @@ const char gSubMenu_SET_SAV[][7] FW_ASSET =
 
 const char gSubMenu_ROGER[][6] FW_ASSET =
 {
-#ifndef ENABLE_RAIL_SLIM_MENU
+#ifdef ENABLE_CN_MENU
+    "关",
+#else
     "OFF",
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
     "ROGER",
     "MDC"
 #else
-    "OFF",
     "ROGER"
 #endif
 };
@@ -402,7 +440,11 @@ const char gSubMenu_RX_TX[][6] FW_ASSET =
 
 const char gSubMenu_BAT_TXT[][8] FW_ASSET =
 {
+#ifdef ENABLE_CN_MENU
+    "无",
+#else
     "NONE",
+#endif
     "VOLTAGE",
     "PERCENT",
     "BOTH"
@@ -538,6 +580,39 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
 #define SIDEFUNC_NAME_RXA   "RxA"
 #endif
 
+#ifdef ENABLE_CN_MENU
+#define SIDEFUNCTION_NAMES(X) \
+    X(ACTION_OPT_NONE,           "无") \
+    X(ACTION_OPT_POWER,          "功率") \
+    X(ACTION_OPT_MONITOR,        "监听") \
+    X(ACTION_OPT_SCAN,           SIDEFUNC_NAME_SCAN) \
+    X(ACTION_OPT_VOX,            SIDEFUNC_NAME_VOX) \
+    X(ACTION_OPT_FM,             "广播") \
+    X(ACTION_OPT_1750,           SIDEFUNC_NAME_1750) \
+    X(ACTION_OPT_KEYLOCK,        "锁键盘") \
+    X(ACTION_OPT_A_B,            "A/B切换") \
+    X(ACTION_OPT_VFO_MR,         "VFO/存储") \
+    X(ACTION_OPT_SWITCH_DEMODUL, "模式") \
+    X(ACTION_OPT_RXMODE,         "RX模式") \
+    X(ACTION_OPT_MAINONLY,       "主信道") \
+    X(ACTION_OPT_PTT,            SIDEFUNC_NAME_PTT) \
+    X(ACTION_OPT_WN,             "宽/窄") \
+    X(ACTION_OPT_MUTE,           "静音") \
+    X(ACTION_OPT_RXA,            SIDEFUNC_NAME_RXA) \
+    X(ACTION_OPT_RXTX_LOG,       "RF LOG") \
+    X(ACTION_OPT_BEAM,           "") \
+    X(ACTION_OPT_POWER_HIGH,     "高功率") \
+    X(ACTION_OPT_REMOVE_OFFSET,  "") \
+    X(ACTION_OPT_FOXHUNT,        "") \
+    X(ACTION_OPT_BEACON,         "") \
+    X(ACTION_OPT_TONECALL,       "选呼") \
+    X(ACTION_OPT_GPS,            "定位") \
+    X(ACTION_OPT_GPS_INFO,       "定位信息") \
+    X(ACTION_OPT_APRS,           "APRS") \
+    X(ACTION_OPT_MSG,            "消息") \
+    X(ACTION_OPT_BAND,           "") \
+    X(ACTION_OPT_BLE,            "蓝牙")
+#else
 #define SIDEFUNCTION_NAMES(X) \
     X(ACTION_OPT_NONE,           "NONE") \
     X(ACTION_OPT_POWER,          "POWER") \
@@ -557,17 +632,19 @@ const char gSubMenu_SCRAMBLER[][7] FW_ASSET =
     X(ACTION_OPT_MUTE,           "MUTE") \
     X(ACTION_OPT_RXA,            SIDEFUNC_NAME_RXA) \
     X(ACTION_OPT_RXTX_LOG,       "RF LOG") \
-    X(ACTION_OPT_BEAM,           "BEAM") \
+    X(ACTION_OPT_BEAM,           "") \
     X(ACTION_OPT_POWER_HIGH,     "POWER\nHIGH") \
-    X(ACTION_OPT_REMOVE_OFFSET,  "REMOVE\nOFFSET") \
-    X(ACTION_OPT_FOXHUNT,        "FOX HUNT") \
-    X(ACTION_OPT_BEACON,         "BEACON") \
+    X(ACTION_OPT_REMOVE_OFFSET,  "") \
+    X(ACTION_OPT_FOXHUNT,        "") \
+    X(ACTION_OPT_BEACON,         "") \
     X(ACTION_OPT_TONECALL,       "TONE CALL") \
     X(ACTION_OPT_GPS,            "GPS") \
     X(ACTION_OPT_GPS_INFO,       "GPS INFO") \
     X(ACTION_OPT_APRS,           "APRS") \
     X(ACTION_OPT_MSG,            "MSGBOX") \
-    X(ACTION_OPT_BAND,           "BAND")
+    X(ACTION_OPT_BAND,           "") \
+    X(ACTION_OPT_BLE,            "BLE")
+#endif
 
 #define SIDEFUNCTION_NAME_ENTRY(action, name) [action] = name,
 const char gSubMenu_SIDEFUNCTIONS[ACTION_OPT_LEN][14] FW_ASSET =
@@ -633,6 +710,29 @@ uint8_t UI_MENU_GetViewPos(uint8_t id)
 // (ex. SetPwr colle a Power). CAT_ALL n'a pas de liste : il reprend MenuList
 // tel quel, donc ordre et numeros d'origine preserves.
 const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
+#ifdef ENABLE_CN_MENU
+    [CAT_CHANNELS] = "信道",
+#ifndef ENABLE_RAIL_SLIM_MENU
+    [CAT_SCAN]     = "扫描",
+#endif
+    [CAT_KEYS]     = "按键",
+    [CAT_POWER]    = "电源",
+    [CAT_DISPLAY]  = "显示",
+#ifndef ENABLE_RAIL_SLIM_MENU
+    [CAT_TIMERS]   = "定时",
+#endif
+    [CAT_AUDIO]    = "音频",
+    [CAT_RADIO]    = "电台",
+#ifdef ENABLE_FEAT_F4HWN_LBJ
+    [CAT_RAIL]     = "铁路",
+#endif
+#ifndef ENABLE_RAIL_SLIM_MENU
+    [CAT_DTMF]     = "DTMF",
+#endif
+    [CAT_GPS]      = "GPS&BLE",
+    [CAT_SERVICE]  = "维护",
+    [CAT_ALL]      = "全部",
+#else
     [CAT_CHANNELS] = "Channels",
 #ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_SCAN]     = "Scan",
@@ -651,9 +751,10 @@ const char CategoryNames[CAT_COUNT][9] FW_ASSET = {
 #ifndef ENABLE_RAIL_SLIM_MENU
     [CAT_DTMF]     = "DTMF",
 #endif
-    [CAT_GPS]      = "GPS",
+    [CAT_GPS]      = "GPS&BLE",
     [CAT_SERVICE]  = "Service",
     [CAT_ALL]      = "All",
+#endif
 };
 
 // Les menu_id de sous-features optionnelles sont gardes exactement comme dans
@@ -760,7 +861,7 @@ static const uint8_t CatRail[]    = {
 #ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatDtmf[]    = { MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
 #endif
-static const uint8_t CatGps[]     = { MENU_GPS, MENU_GPS_TZ, MENU_GPS_DST };
+static const uint8_t CatGps[]     = { MENU_GPS, MENU_BLE, MENU_GPS_TZ };
 #ifndef ENABLE_RAIL_SLIM_MENU
 static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_RESET };
 #else
@@ -876,15 +977,13 @@ void UI_MENU_BuildCategoryScreen(void)
 static void UI_MENU_DrawCategories(void)
 {
     char str[16];
-    const unsigned int sep = 64;          // separateur decale a droite : noms longs (ex. "Channels")
-    const unsigned int x1  = sep + 2;
-    const unsigned int x2  = LCD_WIDTH - 1;
+    const unsigned int sep = 8 * UI_MENU_LIST_WIDTH;
+    const unsigned int x1  = UI_MENU_ITEM_X1;
+    const unsigned int x2  = UI_MENU_ITEM_X2;
 
     UI_DisplayClear();
 
     UI_DrawLineBuffer(gFrameBuffer, sep, 0, sep, 55, 1);
-    for (uint8_t i = 0; i < sep; i += 2)
-        gFrameBuffer[5][i] = 0x40;
 
     const int count = gMenuListCount;
     const int cur   = gMenuCursor;
@@ -895,14 +994,21 @@ static void UI_MENU_DrawCategories(void)
     if (count > 1)
     {
         FW_ASSETS_STRCPY(str, CategoryNames, UI_MENU_GetCategoryAt(prev));
-        UI_PrintStringSmallNormal(str, 0, 0, 1);
+        UI_PrintString(str, 0, 0, 0, 8);
     }
     FW_ASSETS_STRCPY(str, CategoryNames, UI_MENU_GetCategoryAt(cur));
     UI_PrintString(str, 0, 0, 2, 8);
     if (count > 1)
     {
         FW_ASSETS_STRCPY(str, CategoryNames, UI_MENU_GetCategoryAt(next));
-        UI_PrintStringSmallNormal(str, 0, 0, 4);
+        UI_PrintString(str, 0, 0, 4, 8);
+    }
+
+    // invert the current category item pixels
+    for (uint8_t i = 0; i < sep; i++)
+    {
+        gFrameBuffer[2][i] ^= 0xFF;
+        gFrameBuffer[3][i] ^= 0xFF;
     }
 
     sprintf(str, "%02u/%02u", 1 + cur, count);
@@ -915,6 +1021,18 @@ static void UI_MENU_DrawCategories(void)
     ST7565_BlitFullScreen();
 }
 #endif
+
+// Large right-pane value: the 62 px column after the 64 px menu list fits
+// seven 8 px big-font cells; longer values fall back to the small font.
+static void UI_MENU_PrintRightFit(const char *pString, uint8_t line)
+{
+    const uint8_t available = (uint8_t)(UI_MENU_ITEM_X2 - UI_MENU_ITEM_X1 + 1u);
+
+    if (UI_TextWidthBig(pString) <= available)
+        UI_PrintString(pString, UI_MENU_ITEM_X1, UI_MENU_ITEM_X2, line, 8);
+    else
+        UI_PrintStringSmallNormal(pString, UI_MENU_ITEM_X1, UI_MENU_ITEM_X2, line);
+}
 
 // Calcule l'index MenuList correspondant a une position de la vue courante.
 // Les vues sont assez petites pour que ce parcours a la demande soit moins couteux
@@ -1177,9 +1295,9 @@ static void UI_MENU_DrawScanMixEditor(void)
 
 static void UI_MENU_DrawRgbEditor(void)
 {
-    const uint8_t tag_x = 54u;
+    const uint8_t tag_x = UI_MENU_ITEM_X1;
     const uint8_t tag_w = 23u;
-    const uint8_t gauge_right = 122u;
+    const uint8_t gauge_right = 126u;
     char label[6];
     char value[4];
 
@@ -1240,38 +1358,39 @@ static bool UI_MENU_FormatPageIndicator(char *buffer, int menu)
     return true;
 }
 
-/* The 10-character edit box shared by ChName and MyCall: the text on line 2,
- * a dash under each cell with a caret at the cursor, and the letter case. */
+/* The 10-character edit box shared by ChName and MyCall.  The 62 px right
+ * column fits ten small-font cells (6 px pitch): the text on line 2, a dash
+ * under each cell with a caret at the cursor, and the letter case. */
 static void UI_MENU_DrawEditBox(uint8_t x1, uint8_t x2)
 {
-    UI_PrintString(edit, x1, x2, 2, 8);
+    UI_PrintStringSmallNormal(edit, x1, x2, 2);
     if (edit_index >= 10)
         return;
 
-    uint8_t x = x1 - 1;
+    uint8_t x = x1 + 2u;
     for (uint8_t i = 0; i < 10; i++)
     {
         if (i != edit_index)
         {
             if (edit[i] != 'g' && edit[i] != 'j')
-                UI_DrawLineBuffer(gFrameBuffer, x, 29, x + 6, 29, 1);
+                UI_DrawLineBuffer(gFrameBuffer, x, 26, x + 4, 26, 1);
         }
         else
         {
-            UI_DrawLineBuffer(gFrameBuffer, x + 2, 30, x + 4, 30, 1);
-            UI_DrawPixelBuffer(gFrameBuffer, x + 3, 29, 1);
+            UI_DrawLineBuffer(gFrameBuffer, x + 1, 27, x + 3, 27, 1);
+            UI_DrawPixelBuffer(gFrameBuffer, x + 2, 26, 1);
         }
-        x += 8;
+        x += 6;
     }
 
-    UI_PrintStringSmallNormal(edit_is_uppercase ? "ABC" : "abc", 77, 0, 4);
+    UI_PrintStringSmallNormal(edit_is_uppercase ? "ABC" : "abc", x1, x2, 4);
 }
 
 void UI_DisplayMenu(void)
 {
-    const unsigned int menu_list_width = 6; // max no. of characters on the menu list (left side)
-    const unsigned int menu_item_x1    = (8 * menu_list_width) + 2;
-    const unsigned int menu_item_x2    = LCD_WIDTH - 1;
+    const unsigned int menu_list_width = UI_MENU_LIST_WIDTH;
+    const unsigned int menu_item_x1    = UI_MENU_ITEM_X1;
+    const unsigned int menu_item_x2    = UI_MENU_ITEM_X2;
     unsigned int       i;
     char               String[64];  // bigger cuz we can now do multi-line in one string (use '\n' char)
     char               menuName[MENU_NAME_SIZE];
@@ -1298,13 +1417,8 @@ void UI_DisplayMenu(void)
     UI_DisplayClear();
 
 #ifdef ENABLE_FEAT_F4HWN
-    UI_DrawLineBuffer(gFrameBuffer, 48, 0, 48, 55, 1); // Be ware, status zone = 8 lines, the rest = 56 ->total 64
+    UI_DrawLineBuffer(gFrameBuffer, 8 * menu_list_width, 0, 8 * menu_list_width, 55, 1); // Be ware, status zone = 8 lines, the rest = 56 ->total 64
     //UI_DrawLineDottedBuffer(gFrameBuffer, 0, 46, 50, 46, 1);
-
-    for (uint8_t i = 0; i < 48; i += 2)
-    {
-        gFrameBuffer[5][i] = 0x40;
-    }
 #endif
 
 #ifndef ENABLE_CUSTOM_MENU_LAYOUT
@@ -1336,44 +1450,23 @@ void UI_DisplayMenu(void)
     UI_PrintStringSmallNormal(String, 2, 0, 6);
 
 #else
-    {   // new menu layout .. experimental & unfinished
-        const int menu_index = gMenuCursor;  // current selected menu item
+    {   // K1-style large menu list: three rows of big text, selected row inverted
+        const int menu_index = gMenuCursor;
         const int menu_count = (int)gMenuListCount;
 
-        if (menu_index >= 0 && menu_index < menu_count) 
+        if (menu_index >= 0 && menu_index < menu_count)
         {
-            if (!gIsInSubMenu) 
+            for (i = 0; i < 3; i++)
+                if (menu_index > 0 || i > 0)
+                    if ((menu_count - 1) != menu_index || i != 2)
+                        UI_PrintString(UI_MENU_Name(UI_MENU_GetViewIndex(menu_index + i - 1), menuName),
+                                       0, 0, i * 2, 8);
+
+            // invert the current menu list item pixels
+            for (i = 0; i < (8 * menu_list_width); i++)
             {
-                // leading menu items - small text
-                int prev_index = menu_index - 1;
-                if (prev_index < 0) {
-                    prev_index = menu_count - 1;
-                }
-                UI_PrintStringSmallNormal(UI_MENU_Name(UI_MENU_GetViewIndex(prev_index), menuName), 0, 0, 1);
-
-                // current menu item - keep big n fat
-                UI_PrintString(UI_MENU_Name(UI_MENU_GetViewIndex(menu_index), menuName), 0, 0, 2, 8);
-
-                // trailing menu item - small text
-                int next_index = menu_index + 1;
-                if (next_index >= menu_count) {
-                    next_index = 0;
-                }
-                UI_PrintStringSmallNormal(UI_MENU_Name(UI_MENU_GetViewIndex(next_index), menuName), 0, 0, 4);
-
-
-                // draw the menu index number/count
-    #ifndef ENABLE_FEAT_F4HWN
-                sprintf(String, "%2u.%u", 1 + menu_index, menu_count);
-                UI_PrintStringSmallNormal(String, 2, 0, 6);
-    #endif
-            }
-            else
-            {   
-                // current menu item
-//              strcat(String, ":");
-                UI_PrintString(UI_MENU_Name(UI_MENU_GetViewIndex(menu_index), menuName), 0, 0, 0, 8);
-//              UI_PrintStringSmallNormal(String, 0, 0, 0);
+                gFrameBuffer[2][i] ^= 0xFF;
+                gFrameBuffer[3][i] ^= 0xFF;
             }
 
     #ifdef ENABLE_FEAT_F4HWN
@@ -1526,8 +1619,8 @@ void UI_DisplayMenu(void)
                 sprintf(String, "%.3s.%.3s  ",ascii, ascii + 3);
             }
 
-            UI_PrintString(String, menu_item_x1, menu_item_x2, 1, 8);
-            UI_PrintString("MHz",  menu_item_x1, menu_item_x2, 3, 8);
+            UI_PrintStringSmallNormal(String, menu_item_x1, menu_item_x2, 2);
+            UI_PrintStringSmallNormal("MHz",  menu_item_x1, menu_item_x2, 3);
 
             already_printed = true;
             break;
@@ -1688,11 +1781,11 @@ void UI_DisplayMenu(void)
                 {   // show the frequency so that the user knows the channels frequency
                     const uint32_t frequency = SETTINGS_FetchChannelFrequency(gSubMenuSelection);
                     sprintf(String, "%u.%05u", frequency / 100000, frequency % 100000);
-                    UI_PrintString(String, menu_item_x1, menu_item_x2, 5, 8);
+                    UI_PrintStringSmallNormal(String, menu_item_x1, menu_item_x2, 5);
                 }
 
                 SETTINGS_FetchChannelName(String, gSubMenuSelection);
-                UI_PrintString(String[0] ? String : "--", menu_item_x1, menu_item_x2, 2, 8);
+                UI_MENU_PrintRightFit(String[0] ? String : "--", 2);
                 already_printed = true;
                 break;
             }
@@ -1716,7 +1809,7 @@ void UI_DisplayMenu(void)
                 {   // show the channel name
                     SETTINGS_FetchChannelName(String, gSubMenuSelection);
                     char *pPrintStr = String[0] ? String : "--";
-                    UI_PrintString(pPrintStr, menu_item_x1, menu_item_x2, 2, 8);
+                    UI_MENU_PrintRightFit(pPrintStr, 2);
                 }
                 else
                     UI_MENU_DrawEditBox(menu_item_x1, menu_item_x2);
@@ -1724,7 +1817,7 @@ void UI_DisplayMenu(void)
                 if (!gAskForConfirmation)
                 {   // show the frequency so that the user knows the channels frequency
                     sprintf(String, "%u.%05u", frequency / 100000, frequency % 100000);
-                    UI_PrintString(String, menu_item_x1, menu_item_x2, 5, 8);
+                    UI_PrintStringSmallNormal(String, menu_item_x1, menu_item_x2, 5);
                 }
             }
 
@@ -1738,7 +1831,7 @@ void UI_DisplayMenu(void)
             if (edit_index < 0)
             {   // show the stored callsign, or NONE as other empty menu values
                 SETTINGS_FetchMyCall(String);
-                UI_PrintString(String[0] ? String : "NONE", menu_item_x1, menu_item_x2, 2, 8);
+                UI_MENU_PrintRightFit(String[0] ? String : "NONE", 2);
             }
             else
                 UI_MENU_DrawEditBox(menu_item_x1, menu_item_x2);
@@ -1918,13 +2011,14 @@ void UI_DisplayMenu(void)
                 /* Both capsules share the wider label's width (6-char "SLOT x" ->
                  * 4*6+3 = 27 px); the shorter CFG text is centred inside its own.
                  * The two are drawn as one centred pair with a small gap, centred in
-                 * the space between the separator bar (x=48) and the right screen
-                 * edge, so they line up with the centred identity lines above. */
+                 * the right column after the separator bar, so they line up with
+                 * the centred identity lines above. */
                 const uint8_t cap_w     = (uint8_t)(4u * 6u + 3u);                     /* 27 */
                 const uint8_t cap_gap   = 4u;
                 const uint8_t pair_w    = (uint8_t)(2u * cap_w + cap_gap);             /* 58 */
-                const uint8_t slot_left = (uint8_t)((48u + LCD_WIDTH - pair_w) / 2u);  /* 59 */
-                const uint8_t cfg_left  = (uint8_t)(slot_left + cap_w + cap_gap);      /* 90 */
+                const uint8_t slot_left = (uint8_t)(menu_item_x1 +
+                                           ((menu_item_x2 - menu_item_x1 + 1u - pair_w) / 2u));
+                const uint8_t cfg_left  = (uint8_t)(slot_left + cap_w + cap_gap);
 
                 UI_MENU_DrawFixedCapsule(slot_lbl, slot_left, cap_w, 5u * 8u + 1u);
                 UI_MENU_DrawFixedCapsule(cfg_lbl,  cfg_left,  cap_w, 5u * 8u + 1u);
@@ -1938,8 +2032,21 @@ void UI_DisplayMenu(void)
             }
 #ifdef ENABLE_FEAT_F4HWN
             if (page == p++) {
+                char date[12];
+                const char *months = "JanFebMarAprMayJunJulAugSepOctNovDec";
+                uint8_t month = 0;
+                const uint8_t day = (uint8_t)((BuildDate[4] == ' ' ? 0u : (uint8_t)(BuildDate[4] - '0') * 10u)
+                                             + (uint8_t)(BuildDate[5] - '0'));
+
+                while (month < 12u &&
+                       (BuildDate[0] != months[month * 3u] ||
+                        BuildDate[1] != months[month * 3u + 1u] ||
+                        BuildDate[2] != months[month * 3u + 2u]))
+                    month++;
+                sprintf(date, "%.4s-%02u-%02u", BuildDate + 7, month + 1u, day);
+
                 strcpy(top_right_badge, "BUILD");
-                UI_PrintStringSmallNormal(BuildDate, menu_item_x1 - 1, menu_item_x2, 3);
+                UI_PrintStringSmallNormal(date, menu_item_x1 - 1, menu_item_x2, 3);
                 UI_PrintStringSmallNormal(BuildTime, menu_item_x1 - 1, menu_item_x2, 4);
                 UI_PrintStringSmallNormal(BuildCommit, menu_item_x1 - 1, menu_item_x2, 6);
 
@@ -1975,14 +2082,16 @@ void UI_DisplayMenu(void)
                 // MEMORY title capsule centered in right zone, fb line 1.
                 strcpy(top_right_badge, "MEMORY");
 
-                // Flash + SRAM values stacked below, normal small font, with a fb-line of breathing space.
-                sprintf(val, "FLASH %u.%u%%",
+                // Flash + SRAM label and percentage pairs stacked below, normal small font.
+                UI_PrintStringSmallNormal("FLASH", menu_item_x1, menu_item_x2, 3);
+                sprintf(val, "%u.%u%%",
                         (unsigned)(flash_pct / 100), (unsigned)((flash_pct / 10) % 10));
-                UI_PrintStringSmallNormal(val, menu_item_x1 - 1, menu_item_x2, 3);
+                UI_PrintStringSmallNormal(val, menu_item_x1, menu_item_x2, 4);
 
-                sprintf(val, "SRAM  %u.%u%%",
+                UI_PrintStringSmallNormal("SRAM", menu_item_x1, menu_item_x2, 5);
+                sprintf(val, "%u.%u%%",
                         (unsigned)(ram_pct / 100), (unsigned)((ram_pct / 10) % 10));
-                UI_PrintStringSmallNormal(val, menu_item_x1 - 1, menu_item_x2, 5);
+                UI_PrintStringSmallNormal(val, menu_item_x1, menu_item_x2, 6);
 
                 already_printed = true;
                 break;
@@ -2068,7 +2177,7 @@ void UI_DisplayMenu(void)
 #endif
 
         case MENU_GPS:
-        case MENU_GPS_DST:
+        case MENU_BLE:
         case MENU_GPS_TZ:
             if (m == MENU_GPS_TZ)
                 SETTINGS_FormatGpsTz(String, gSubMenuSelection);
@@ -2366,7 +2475,7 @@ void UI_DisplayMenu(void)
                 if (small)
                     UI_PrintStringSmallNormal(String + i, menu_item_x1, menu_item_x2, y);
                 else
-                    UI_PrintString(String + i, menu_item_x1, menu_item_x2, y, 8);
+                    UI_MENU_PrintRightFit(String + i, y);
 
                 // look for start of next line
                 while (i < len && String[i] >= 32)

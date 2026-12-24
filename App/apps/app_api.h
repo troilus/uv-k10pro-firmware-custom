@@ -267,7 +267,7 @@ enum {
 #define APP_GNSS_LINE_MAX       84u
 /* APP_RADIO_GNSS_TZ (UV-K10 Pro): the GPS menu's local time settings, for an
  * app that shows the GNSS UTC time as local time. zone_min is the UTC offset
- * of the GpsTZ menu in minutes (-720..+840), dst 1 when GpsDST adds one hour.
+ * of the GpsTZ menu in minutes (-720..+840), dst always 0 (GpsDST removed).
  * APP_RADIO_ERROR without the GNSS in the build, or from a firmware older
  * than the operation: the app then shows UTC. */
 typedef struct {

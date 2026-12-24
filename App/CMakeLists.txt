@@ -22,6 +22,7 @@ target_sources(App INTERFACE
     app/app.c
     app/chFrScanner.c
     app/common.c
+    app/k10_clock.c
     app/generic.c
     app/main.c
     app/menu.c
@@ -104,6 +105,13 @@ endif()
 enable_feature(ENABLE_FEAT_K10_GPS
     app/gps.c
 )
+# UV-K10 Pro BLE module: USART3, K5 programming protocol bridge.
+enable_feature(ENABLE_FEAT_K10_BLE
+    driver/k10_ble.c
+)
+if(ENABLE_FEAT_K10_BLE AND NOT ENABLE_USB)
+    message(FATAL_ERROR "ENABLE_FEAT_K10_BLE reuses the VCP command buffer: enable ENABLE_USB.")
+endif()
 if(ENABLE_FEAT_K10_GPS AND ENABLE_UART)
     message(FATAL_ERROR "ENABLE_FEAT_K10_GPS uses USART1 (PA9/PA10), the port of ENABLE_UART: disable ENABLE_UART.")
 endif()
@@ -259,9 +267,12 @@ enable_feature(ENABLE_FEAT_F4HWN_RAL_EXT_TABLES
 if(ENABLE_FEAT_F4HWN_RAL_EXT_TABLES)
     target_compile_definitions(App INTERFACE ENABLE_LBJ_EXT_TABLES)
 endif()
-if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS)
+if(ENABLE_FEAT_F4HWN_LBJ OR ENABLE_FEAT_F4HWN_TDCS OR ENABLE_CN_MENU)
     target_compile_options(App INTERFACE -fexec-charset=GB2312)
 endif()
+# Chinese menu/category names (RailRadio). menu_list_cn.def is used only when
+# this is on; other presets keep the English menu_list.def.
+enable_feature(ENABLE_CN_MENU)
 enable_feature(ENABLE_FEAT_F4HWN_RAL_GPS_PRI)
 enable_feature(ENABLE_FEAT_F4HWN_RAL_ASSETS)
 enable_feature(ENABLE_RAIL_SLIM_MENU)

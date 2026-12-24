@@ -71,6 +71,6 @@ void ACTION_Handle(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
 void ACTION_Msg(void);
 bool ACTION_IsMsgKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld);
 #endif
-void ACTION_Band(void);
+
 
 #endif

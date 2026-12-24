@@ -25,8 +25,9 @@
 #include "settings.h"
 
 // Menu list (menu_list.def): IDs in internal flash, names in the firmware
-// assets. The menu display area only has room for 6 characters.
-#define MENU_NAME_SIZE 7
+// assets. The left column holds 64 px: four 16x16 Chinese glyphs (8 bytes
+// plus NUL), or eight 8 px ASCII characters.
+#define MENU_NAME_SIZE 9
 
 enum
 {
@@ -173,10 +174,10 @@ enum
     MENU_F3LONG,
     // UV-K10 Pro RGB backlight. Kept last so existing menu ids stay stable.
     MENU_SET_RGB,
-    // UV-K10 Pro GNSS. Appended so the other menu ids keep their values.
+    // UV-K10 Pro GNSS and BLE. Appended so the other menu ids keep their values.
     MENU_GPS,
+    MENU_BLE,
     MENU_GPS_TZ,
-    MENU_GPS_DST,
     // Former GpsInf menu (the GPS INFO action shows more): id kept unused so
     // the ids after it keep their values.
     MENU_GPS_INF_UNUSED,

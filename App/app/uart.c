@@ -73,6 +73,11 @@
 #ifdef ENABLE_K10_KPLUG_SERIAL
 #include "app/gps.h"
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+#include "driver/k10_ble.h"
+#include "driver/py25q16.h"
+#endif
+#include "app/k10_clock.h"
 
 #if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
     #include "app/rx_event.h"
@@ -240,6 +245,15 @@ typedef union
     static uint16_t Kplug_Size;
     static uint16_t Kplug_Index;
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    /* Same deal for BLE: it reuses VCP_Command/VCP_Timestamp and only runs
+     * when the USB-C and K-plug links are not in use. */
+    static uint8_t  Ble_State;
+    static uint16_t Ble_Size;
+    static uint16_t Ble_Index;
+    static uint16_t Ble_ReadIndex;
+    static bool     Ble_PrevOn;
+#endif
 
 // static bool     bIsEncrypted = true;
 #define bIsEncrypted true
@@ -248,7 +262,7 @@ typedef union
 /* One frame buffer shared by every VCP reply, including the RAIL push.  The
  * body starts after the transport header; a caller must not touch it while
  * ep_tx_busy_flag is set, or it would overwrite a transfer in flight. */
-static uint8_t VCP_ReplyBuf[MAX_REPLY_SIZE + sizeof(Header_t) + sizeof(Footer_t)]
+uint8_t VCP_ReplyBuf[MAX_REPLY_SIZE + sizeof(Header_t) + sizeof(Footer_t)]
     __attribute__((aligned(4)));
 
 static bool VCP_SendBuilt(uint16_t Size)
@@ -348,6 +362,20 @@ static void SendReply(uint32_t Port, void *pReply, uint16_t Size)
         }
         Footer.ID = 0xBADC;
         GPS_SerialWrite(&Footer, sizeof(Footer));
+        return;
+    }
+#endif
+
+#ifdef ENABLE_K10_BLE_PORT
+    if (Port == UART_PORT_BLE)
+    {
+        if (Size > MAX_REPLY_SIZE)
+            return;
+
+        /* BLE carries only the stock K10 plain protocol (CRC-8408). A command
+         * reply replaces a queued module-name or push frame. */
+        K10_BLE_DropPending();
+        K10_BLE_SendFrame(pReply, Size);
         return;
     }
 #endif
@@ -501,11 +529,11 @@ void UART_RailPushTick(void)
 #endif // ENABLE_USB
 #endif // LBJ || TDCS
 
-static void SendVersion(uint32_t Port)
+static void SendVersionWithId(uint32_t Port, uint16_t id)
 {
     REPLY_0514_t Reply;
 
-    Reply.Header.ID = 0x0515;
+    Reply.Header.ID = id;
     Reply.Header.Size = sizeof(Reply.Data);
     strncpy(Reply.Data.Version, Version, sizeof(Reply.Data.Version));
     Reply.Data.bHasCustomAesKey = bHasCustomAesKey;
@@ -523,6 +551,11 @@ static void SendVersion(uint32_t Port)
     Reply.Data.Challenge[3] = gChallenge[3];
 
     SendReply(Port, &Reply, sizeof(Reply));
+}
+
+static void SendVersion(uint32_t Port)
+{
+    SendVersionWithId(Port, 0x0515);
 }
 
 #ifndef ENABLE_FEAT_F4HWN
@@ -574,6 +607,13 @@ static void CMD_0514(uint32_t Port, const uint8_t *pBuffer)
         VCP_Timestamp = pCmd->Timestamp;
     }
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    else if (Port == UART_PORT_BLE)
+    {
+        VCP_Timestamp = pCmd->Timestamp;
+    }
+#endif
+    K10_Clock_FromHost(pCmd->Timestamp);
 
 #ifdef ENABLE_FMRADIO_EMBEDDED
     gFmRadioCountdown_500ms = fm_radio_countdown_500ms;
@@ -611,6 +651,12 @@ static void CMD_051B(uint32_t Port, const uint8_t *pBuffer)
 #endif
 #ifdef ENABLE_K10_KPLUG_SERIAL
     else if (Port == UART_PORT_KPLUG)
+    {
+        Timestamp = VCP_Timestamp;
+    }
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    else if (Port == UART_PORT_BLE)
     {
         Timestamp = VCP_Timestamp;
     }
@@ -683,6 +729,12 @@ static void CMD_051D(uint32_t Port, const uint8_t *pBuffer)
 #endif
 #ifdef ENABLE_K10_KPLUG_SERIAL
     else if (Port == UART_PORT_KPLUG)
+    {
+        Timestamp = VCP_Timestamp;
+    }
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    else if (Port == UART_PORT_BLE)
     {
         Timestamp = VCP_Timestamp;
     }
@@ -860,6 +912,12 @@ static void CMD_052F(uint32_t Port, const uint8_t *pBuffer)
         VCP_Timestamp = pCmd->Timestamp;
     }
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    else if (Port == UART_PORT_BLE)
+    {
+        VCP_Timestamp = pCmd->Timestamp;
+    }
+#endif
 
     // Backlight left untouched: a serial session is neutral, so the normal BLTime
     // inactivity countdown keeps running from the last keypress (no forced turn-off).
@@ -997,11 +1055,104 @@ static bool Kplug_ReadCommand(void)
 
 #endif
 
+#ifdef ENABLE_K10_BLE_PORT
+/* BLE carries only the stock K10 plain frame (CRC-8408). One byte at a time,
+ * into the shared VCP_Command buffer. */
+static bool Ble_ReadCommand(void)
+{
+    if (!K10_BLE_IsEnabled())
+    {
+        Ble_State = 0;
+        Ble_PrevOn = false;
+        return false;
+    }
+    if (!Ble_PrevOn)
+    {
+        Ble_PrevOn = true;
+        Ble_State = 0;
+        Ble_ReadIndex = 0;
+    }
+
+    const uint8_t wr = (uint8_t)K10_BLE_RxPos();
+    while (Ble_ReadIndex != wr)
+    {
+        const uint8_t b = BLE_DMA_Buffer[Ble_ReadIndex];
+        Ble_ReadIndex = (uint16_t)((Ble_ReadIndex + 1u) & (sizeof(BLE_DMA_Buffer) - 1u));
+
+        switch (Ble_State)
+        {
+        case 0:
+            if (b == 0xABu)
+                Ble_State = 1;
+            break;
+        case 1:
+            if (b == 0xCDu)
+                Ble_State = 2;
+            else if (b != 0xABu)
+                Ble_State = 0;
+            break;
+        case 2:
+            Ble_Size = b;
+            Ble_State = 3;
+            break;
+        case 3:
+            Ble_Size |= (uint16_t)((uint16_t)b << 8);
+            if (Ble_Size < sizeof(Header_t) ||
+                Ble_Size > sizeof(VCP_Command.Buffer) - 2u)
+            {
+                Ble_State = 0;
+            }
+            else
+            {
+                Ble_Index = 0;
+                Ble_State = 4;
+            }
+            break;
+        case 4:
+            VCP_Command.Buffer[Ble_Index++] = b;
+            if (Ble_Index >= (uint16_t)(Ble_Size + 2u))
+                Ble_State = 5;
+            break;
+        case 5:
+            Ble_State = (b == 0xDCu) ? 6 : (b == 0xABu ? 1 : 0);
+            break;
+        case 6:
+            if (b != 0xBAu)
+            {
+                Ble_State = (b == 0xABu) ? 1 : 0;
+                break;
+            }
+            Ble_State = 0;
+
+            {
+                const uint16_t crc = (uint16_t)(VCP_Command.Buffer[Ble_Size] |
+                                                (VCP_Command.Buffer[Ble_Size + 1u] << 8));
+
+                if (K10_BLE_Crc8408(VCP_Command.Buffer, Ble_Size) != crc)
+                    break;
+                if (VCP_Command.Header.Size > Ble_Size - sizeof(Header_t))
+                    break;
+                return true;
+            }
+        default:
+            Ble_State = 0;
+            break;
+        }
+    }
+
+    return false;
+}
+#endif
+
 bool UART_IsCommandAvailable(uint32_t Port)
 {
 #ifdef ENABLE_K10_KPLUG_SERIAL
     if (Port == UART_PORT_KPLUG)
         return Kplug_ReadCommand();
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    if (Port == UART_PORT_BLE)
+        return Ble_ReadCommand();
 #endif
 
     uint16_t Index;
@@ -1172,6 +1323,10 @@ static uint32_t mb_port_timestamp(uint32_t Port)
     if (Port == UART_PORT_KPLUG)
         return VCP_Timestamp;
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    if (Port == UART_PORT_BLE)
+        return VCP_Timestamp;
+#endif
     (void)Port;
     return 0;
 }
@@ -1192,9 +1347,173 @@ static uint32_t ral_port_timestamp(uint32_t Port)
     if (Port == UART_PORT_KPLUG)
         return VCP_Timestamp;
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    if (Port == UART_PORT_BLE)
+        return VCP_Timestamp;
+#endif
     (void)Port;
     return 0;
 }
+#endif
+
+#ifdef ENABLE_K10_BLE_PORT
+static uint16_t ble_rd16(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | ((uint16_t)p[1] << 8));
+}
+
+static uint32_t ble_rd32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void K10_StockReply(uint16_t id, const void *payload, uint16_t n)
+{
+    /* BLE and USB are never used together: the VCP reply buffer is free.
+     * A command reply replaces any queued module-name/push frame. */
+    uint8_t *r = VCP_ReplyBuf;
+
+    if (n > MAX_REPLY_SIZE)
+        return;
+    K10_BLE_DropPending();
+    r[0] = (uint8_t)id; r[1] = (uint8_t)(id >> 8);
+    r[2] = (uint8_t)n;  r[3] = (uint8_t)(n >> 8);
+    if (n && payload != r + 4)
+        memcpy(r + 4, payload, n);
+    SendReply(UART_PORT_BLE, r, (uint16_t)(n + 4u));
+}
+
+/* Stock UV-K10 Pro commands used by the iOS/Android app over BLE. The app's
+ * plain frames carry cmd u16 + body len u16 + body, exactly our Header_t. The
+ * K5 command set is handled by the main switch below. */
+static bool K10_StockCommand(UART_Command_t *cmd)
+{
+    const uint8_t *b = cmd->Buffer;
+    const uint16_t id = ble_rd16(b);
+    const uint16_t bodyLen = ble_rd16(b + 2);
+    /* Body scratch: BLE and USB never run together, so the VCP reply buffer
+     * is free. K10_StockReply copies from here into the same buffer's header. */
+    uint8_t *r = VCP_ReplyBuf + 4;
+
+    if (bodyLen > cmd->Header.Size)
+        return true;
+
+    switch (id)
+    {
+    case 0x02BC:    /* handshake: session, UTC, optional phone position */
+        if (bodyLen < 8)
+            return true;
+        VCP_Timestamp = ble_rd32(b + 4);
+        K10_Clock_FromHost(ble_rd32(b + 8));
+        gSerialConfigCountDown_500ms = 12;
+        SendVersionWithId(UART_PORT_BLE, 0x02BD);
+        return true;
+
+    case 0x02CF:    /* RSSI: raw REG_67, noise, glitch */
+    {
+        const uint16_t rssi = BK4819_ReadRegister(BK4819_REG_67) & 0x01FFu;
+        r[0] = (uint8_t)rssi; r[1] = (uint8_t)(rssi >> 8);
+        r[2] = (uint8_t)(BK4819_ReadRegister(BK4819_REG_65) & 0x7Fu);
+        r[3] = (uint8_t)BK4819_ReadRegister(BK4819_REG_63);
+        K10_StockReply(0x02D0, r, 4);
+        return true;
+    }
+
+    case 0x02D1:    /* battery: raw ADC */
+    {
+        uint16_t v = 0, c = 0;
+        BOARD_ADC_GetBatteryInfo(&v, &c);
+        r[0] = (uint8_t)v; r[1] = (uint8_t)(v >> 8);
+        r[2] = 0; r[3] = 0;
+        K10_StockReply(0x02D2, r, 4);
+        return true;
+    }
+
+    case 0x02C3:    /* read external flash: addr, size, pad, session */
+    {
+        if (bodyLen < 16)
+            return true;
+        const uint32_t addr = ble_rd32(b + 4);
+        const uint16_t n = ble_rd16(b + 8);
+        if (ble_rd32(b + 12) != VCP_Timestamp || n > 128u ||
+            addr >= 0x1FF000u || n > 0x1FF000u - addr)
+            return true;
+
+        r[0] = (uint8_t)addr; r[1] = (uint8_t)(addr >> 8);
+        r[2] = (uint8_t)(addr >> 16); r[3] = (uint8_t)(addr >> 24);
+        r[4] = (uint8_t)n; r[5] = (uint8_t)(n >> 8);
+        r[6] = 0; r[7] = 0;
+        PY25Q16_ReadBufferPhysical(addr, r + 8, n);
+        K10_StockReply(0x02C4, r, (uint16_t)(n + 8u));
+        return true;
+    }
+
+    case 0x02D5:    /* password check: no password here -> unlocked */
+        r[0] = 0; r[1] = 0; r[2] = 0; r[3] = 0;
+        K10_StockReply(0x02D6, r, 4);
+        return true;
+
+    case 0x02DD:    /* phone APRS TX: no resident AFSK TX */
+        if (bodyLen < 4)
+            return true;
+        r[0] = 1; r[1] = 0; r[2] = 0; r[3] = 0;
+        K10_StockReply(0x02DE, r, 4);
+        return true;
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+    case 0x0740:    /* decoded-page poll, same body as the 0x0741 reply */
+    {
+        const uint8_t len = RX_EVENT_Read(r + 4, 128u);
+        uint8_t mode;
+        int8_t rssi;
+        RAIL_Status(&mode, &rssi);
+        r[0] = len;
+        r[1] = RX_EVENT_TakeDrops();
+        r[2] = mode;
+        r[3] = (uint8_t)rssi;
+        K10_StockReply(0x0741, r, (uint16_t)(4u + len));
+        return true;
+    }
+#endif
+
+    case 0x05DD:    /* reboot */
+#if defined(ENABLE_OVERLAY)
+        overlay_FLASH_RebootToBootloader();
+#else
+        NVIC_SystemReset();
+#endif
+        return true;
+
+    default:
+        return false;
+    }
+}
+
+#if defined(ENABLE_FEAT_F4HWN_LBJ) || defined(ENABLE_FEAT_F4HWN_TDCS)
+/* Unsolicited stock push: the phone app dispatches 0x0744 to its rail page
+ * handler. The queue still keeps the record for the 0x0740 poll fallback. */
+void RX_EVENT_OnRecord(const uint8_t *rec, uint8_t len)
+{
+    uint8_t *r = VCP_ReplyBuf + 4;
+
+    if (!K10_BLE_Linked() || K10_BLE_TxBusy())
+        return;
+    if (len > 128u)
+        len = 128u;
+    r[0] = len;
+    r[1] = 0;                       /* a push carries no drop count */
+    r[2] = (rec[0] == RX_EVENT_TDCS) ? 1u : 0u;
+    {
+        uint8_t mode;
+        int8_t rssi;
+        RAIL_Status(&mode, &rssi);
+        r[3] = (uint8_t)rssi;
+    }
+    memcpy(r + 4, rec, len);
+    K10_StockReply(0x0744, r, (uint16_t)(4u + len));
+}
+#endif
 #endif
 
 void UART_HandleCommand(uint32_t Port)
@@ -1220,10 +1539,24 @@ void UART_HandleCommand(uint32_t Port)
         pUART_Command = &VCP_Command;
     }
 #endif
+#ifdef ENABLE_K10_BLE_PORT
+    else if (Port == UART_PORT_BLE)
+    {
+        pUART_Command = &VCP_Command;
+    }
+#endif
     else
     {
         return;
     }
+
+#ifdef ENABLE_K10_BLE_PORT
+    if (Port == UART_PORT_BLE)
+    {
+        (void)K10_StockCommand(pUART_Command);
+        return;
+    }
+#endif
 
     switch (pUART_Command->Header.ID)
     {
@@ -2475,6 +2808,11 @@ void UART_ServiceCommands(void)
 #ifdef ENABLE_K10_KPLUG_SERIAL
     if (UART_IsCommandAvailable(UART_PORT_KPLUG))
         UART_HandleCommand(UART_PORT_KPLUG);
+#endif
+#ifdef ENABLE_K10_BLE_PORT
+    K10_BLE_Service10ms();
+    if (UART_IsCommandAvailable(UART_PORT_BLE))
+        UART_HandleCommand(UART_PORT_BLE);
 #endif
 }
 
