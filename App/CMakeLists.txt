@@ -146,7 +146,11 @@ enable_feature(ENABLE_FMRADIO
     driver/bk1080.c
     app/fm.c
 )
-if(ENABLE_FMRADIO)
+# ENABLE_FMRADIO keeps the BK1080 driver and the fm_* overlay services; the
+# resident FM radio UI/menu/keys can be compiled out on its own, so an overlay
+# app (Broadcast) still drives the receiver on a radio without the built-in FM.
+option(ENABLE_FMRADIO_EMBEDDED "Build the resident broadcast FM radio UI" ON)
+if(ENABLE_FMRADIO AND ENABLE_FMRADIO_EMBEDDED)
     target_compile_definitions(App INTERFACE ENABLE_FMRADIO_EMBEDDED)
     target_sources(App INTERFACE ui/fmradio.c)
 endif()

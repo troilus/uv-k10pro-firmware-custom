@@ -216,7 +216,8 @@
                 "ENABLE_BYP_RAW_DEMODULATORS": true,
                 "ENABLE_FEAT_K10_BLE": true,
                 "ENABLE_CN_MENU": true,
-                "VERSION_STRING_2": "v0.0.3",
+                "ENABLE_FMRADIO_EMBEDDED": false,
+                "VERSION_STRING_2": "v0.0.4",
                 "EDITION_STRING": "RailRadio",
                 "TARGET": "f4hwn.railradio"
             }

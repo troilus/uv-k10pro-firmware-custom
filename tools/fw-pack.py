@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pack a raw RailRadio image into the Quansheng official CPS container.
 
-    python tools/fw-pack.py build/RailRadio/k10.railradio.v0.0.3.bin \
-        RAILRADIO 0.0.3 archive/k10.railradio.v0.0.3.bin
+    python tools/fw-pack.py build/RailRadio/k10.railradio.v0.0.4.bin \
+        RAILRADIO 0.0.4 archive/k10.railradio.v0.0.4.bin
 
 Layout: the raw image is split at 0x2000, a 16-byte ASCII version block
 (`*` + author + space + version, truncated and NUL-padded) is inserted there,
@@ -47,7 +47,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="raw firmware image")
     parser.add_argument("author", help="ASCII author/edition, e.g. RAILRADIO")
-    parser.add_argument("version", help="ASCII version, e.g. 0.0.3")
+    parser.add_argument("version", help="ASCII version, e.g. 0.0.4")
     parser.add_argument("output", type=Path, help="packed .bin output")
     args = parser.parse_args()
 

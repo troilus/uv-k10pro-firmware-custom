@@ -39,7 +39,7 @@
     #include "driver/k10_ble.h"
 #endif
 #include "app/dtmf.h"
-#ifdef ENABLE_FMRADIO_EMBEDDED
+#ifdef ENABLE_FMRADIO
     #include "app/fm.h"
 #endif
 #include "app/generic.h"

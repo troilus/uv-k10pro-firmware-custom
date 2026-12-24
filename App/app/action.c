@@ -142,7 +142,7 @@ void (*const action_opt_table[ACTION_OPT_LEN])(void) = {
     [ACTION_OPT_VOX] = &ACTION_Vox,
 #endif
 
-#ifdef ENABLE_FMRADIO
+#if defined(ENABLE_FMRADIO) && (defined(ENABLE_FMRADIO_EMBEDDED) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS))
     [ACTION_OPT_FM] = &ACTION_FM,
 #endif
 
@@ -228,6 +228,9 @@ bool ACTION_IsAvailable(uint8_t action)
      * its shortcut: the switch picks the shortcut ID. */
     uint8_t shortcut;
     switch (action) {
+#ifdef ENABLE_FMRADIO
+        case ACTION_OPT_FM:       shortcut = APP_SHORTCUT_FM;       break;
+#endif
         case ACTION_OPT_TONECALL: shortcut = APP_SHORTCUT_TONECALL; break;
 #ifdef ENABLE_FEAT_F4HWN_APRS
         case ACTION_OPT_APRS:     shortcut = APP_SHORTCUT_APRS;     break;
@@ -727,9 +730,14 @@ bool ACTION_IsMsgKey(KEY_Code_t Key, bool bKeyPressed, bool bKeyHeld)
 }
 #endif
 
-#ifdef ENABLE_FMRADIO
+#if defined(ENABLE_FMRADIO) && (defined(ENABLE_FMRADIO_EMBEDDED) || defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS))
 void ACTION_FM(void)
 {
+#ifdef ENABLE_FEAT_F4HWN_OVERLAY_APPS
+    /* The resident FM UI is optional: launch the installed Broadcast app that
+     * holds the fm shortcut, as upstream v8 does. */
+    ACTION_LaunchApp(APP_SHORTCUT_FM);
+#else
     if (gCurrentFunction != FUNCTION_TRANSMIT && gCurrentFunction != FUNCTION_MONITOR)
     {
         gInputBoxIndex = 0;
@@ -768,6 +776,7 @@ void ACTION_FM(void)
 
         gRequestDisplayScreen = DISPLAY_FM;
     }
+#endif
 }
 
 #endif

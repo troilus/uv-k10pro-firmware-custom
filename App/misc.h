@@ -421,7 +421,7 @@ extern bool                  gFlagResetVfos;
 extern bool                  gRequestSaveVFO;
 extern uint16_t              gRequestSaveChannel;
 extern bool                  gRequestSaveSettings;
-#ifdef ENABLE_FMRADIO_EMBEDDED
+#ifdef ENABLE_FMRADIO
     extern bool              gRequestSaveFM;
 #endif
 extern uint8_t               gKeypadLocked;
@@ -430,7 +430,7 @@ extern bool                  gFlagPrepareTX;
 extern bool                  gFlagAcceptSetting;   // accept menu setting
 extern bool                  gFlagRefreshSetting;  // refresh menu display
 
-#ifdef ENABLE_FMRADIO_EMBEDDED
+#ifdef ENABLE_FMRADIO
     extern bool              gFlagSaveFM;
 #endif
 extern bool                  g_CDCSS_Lost;

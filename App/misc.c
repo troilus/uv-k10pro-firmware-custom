@@ -268,7 +268,7 @@ bool              gFlagResetVfos;
 bool              gRequestSaveVFO;
 uint16_t          gRequestSaveChannel;
 bool              gRequestSaveSettings;
-#ifdef ENABLE_FMRADIO_EMBEDDED
+#ifdef ENABLE_FMRADIO
     bool          gRequestSaveFM;
 #endif
 bool              gFlagPrepareTX;
@@ -276,7 +276,7 @@ bool              gFlagPrepareTX;
 bool              gFlagAcceptSetting;
 bool              gFlagRefreshSetting;
 
-#ifdef ENABLE_FMRADIO_EMBEDDED
+#ifdef ENABLE_FMRADIO
     bool          gFlagSaveFM;
 #endif
 bool              g_CDCSS_Lost;
