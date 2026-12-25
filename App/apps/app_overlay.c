@@ -1329,6 +1329,7 @@ _Static_assert(APP_CONFIG_PROXY_MAX <= APP_JOURNAL_LEN_MASK,
 static void app_journal_write(uint8_t slot, const uint8_t *data, uint8_t len,
                               uint16_t reserve, bool handoff)
 {
+#ifdef ENABLE_FEAT_F4HWN_OVERLAY_RESUME
     if (!app_state.journal_ready)
         return;
 
@@ -1351,6 +1352,16 @@ static void app_journal_write(uint8_t slot, const uint8_t *data, uint8_t len,
     memcpy(rec + 2u + len, &crc, sizeof(crc));
     PY25Q16_Security(PY25Q16_SEC_PROGRAM, APP_JOURNAL_BASE + app_state.journal_off, rec, size);
     app_state.journal_off += size;
+#else
+    /* ENABLE_FEAT_F4HWN_OVERLAY_RESUME=OFF: nothing will ever read the journal,
+     * so a launch does not program the security register either. A record left
+     * by an older build stays there and is ignored. */
+    (void)slot;
+    (void)data;
+    (void)len;
+    (void)reserve;
+    (void)handoff;
+#endif
 }
 
 #ifdef ENABLE_FEAT_F4HWN_EXT_FLASH_RW
@@ -2999,6 +3010,11 @@ uint8_t APP_RunSilentService(uint8_t slot)
 
 uint8_t APP_ResumeOverlay(void)
 {
+#ifndef ENABLE_FEAT_F4HWN_OVERLAY_RESUME
+    /* Built without the resume journal: the radio boots to the normal channel
+     * screen even when it was switched off inside an app. */
+    return 0xFFu;
+#else
     /* A locked register cannot take the IDLE record any more: its last app
      * would be started again at every power-on. Leave the journal off. */
     if (PY25Q16_SecurityLocked(1))
@@ -3089,6 +3105,7 @@ uint8_t APP_ResumeOverlay(void)
         return 0xFFu;
     app_state.handoff_resume = hand;
     return slot;
+#endif
 }
 
 /* The logical span of a slot, for the host: its header page and the sectors

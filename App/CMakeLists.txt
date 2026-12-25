@@ -308,6 +308,11 @@ enable_feature(ENABLE_FEAT_F4HWN_OVERLAY_BEAM)
 enable_feature(ENABLE_FEAT_F4HWN_OVERLAY_INFO
     stack_usage.c
 )
+# Resume journal: the radio switched off inside an app comes back in it with
+# its settings (PY25Q16 security register 1).  OFF: no record is written on a
+# launch and no app is started again at power-on; the radio always boots to the
+# normal channel screen, and holding a key or PTT is no longer needed for that.
+enable_feature(ENABLE_FEAT_F4HWN_OVERLAY_RESUME)
 if(ENABLE_FEAT_F4HWN_OVERLAY_APPS AND NOT ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY)
     message(FATAL_ERROR "ENABLE_FEAT_F4HWN_OVERLAY_APPS requires ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY (the 4 KiB overlay workspace).")
 endif()
@@ -316,6 +321,9 @@ if(ENABLE_FEAT_F4HWN_OVERLAY_BEAM AND NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS)
 endif()
 if(ENABLE_FEAT_F4HWN_OVERLAY_INFO AND NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS)
     message(FATAL_ERROR "Overlay system information requires ENABLE_FEAT_F4HWN_OVERLAY_APPS.")
+endif()
+if(ENABLE_FEAT_F4HWN_OVERLAY_RESUME AND NOT ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+    message(FATAL_ERROR "The app resume journal requires ENABLE_FEAT_F4HWN_OVERLAY_APPS.")
 endif()
 # Debug builds: measure how deep each overlay app takes the stack (stack_usage.c,
 # about 96 bytes of RAM); the Debug app shows it through sys_debug.

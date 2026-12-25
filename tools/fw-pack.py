@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pack a raw RailRadio image into the Quansheng official CPS container.
 
-    python tools/fw-pack.py build/RailRadio/k10.railradio.v0.0.4.bin \
-        RAILRADIO 0.0.4 archive/k10.railradio.v0.0.4.bin
+    python tools/fw-pack.py build/RailRadio/k10.railradio.v0.0.5.bin \
+        RAILRADIO 0.0.5 archive/k10.railradio.v0.0.5.bin
 
 Layout: the raw image is split at 0x2000, a 16-byte ASCII version block
 (`*` + author + space + version, truncated and NUL-padded) is inserted there,

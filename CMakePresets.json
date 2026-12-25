@@ -98,6 +98,7 @@
                 "ENABLE_FEAT_F4HWN_CPY_CFG": false,
                 "ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY": false,
                 "ENABLE_FEAT_F4HWN_OVERLAY_APPS": false,
+                "ENABLE_FEAT_F4HWN_OVERLAY_RESUME": false,
                 "ENABLE_STACK_PROBE": false,
                 "ENABLE_FEAT_F4HWN_FW_ASSETS": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": false,
@@ -217,7 +218,7 @@
                 "ENABLE_FEAT_K10_BLE": true,
                 "ENABLE_CN_MENU": true,
                 "ENABLE_FMRADIO_EMBEDDED": false,
-                "VERSION_STRING_2": "v0.0.4",
+                "VERSION_STRING_2": "v0.0.5",
                 "EDITION_STRING": "RailRadio",
                 "TARGET": "f4hwn.railradio"
             }
