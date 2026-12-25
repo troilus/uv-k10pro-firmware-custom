@@ -1188,7 +1188,8 @@ static bool app_span(uint8_t slot, uint32_t off, void *buf, uint32_t len, uint8_
             if (op == APP_SPAN_WRITE)
                 PY25Q16_WriteBuffer(sector + in, p, n, false);
             else
-                PY25Q16_ReadBuffer(sector + in, p, n);
+                /* Polled: this runs while an app may be executing. */
+                MB_ExternalFlashRead(sector + in, p, n);
             p += n;
         }
         off += n;
@@ -1439,7 +1440,8 @@ static uint16_t app_asset_read(uint16_t offset, void *buf, uint16_t len)
         uint32_t n = APP_ASSET_MAX - offset;
         if (n > left)
             n = left;
-        PY25Q16_ReadBuffer(APP_SLOT_BASE(app_state.run_slot) + APP_ASSET_OFFSET + offset, p, n);
+        /* Polled: asset_read() is called by the running app (its glyph strips). */
+        MB_ExternalFlashRead(APP_SLOT_BASE(app_state.run_slot) + APP_ASSET_OFFSET + offset, p, n);
         p += n;
         offset = (uint16_t)(offset + n);
         left -= n;

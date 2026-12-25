@@ -56,9 +56,13 @@ void NMI_Handler(void)
   */
 void HardFault_Handler(void)
 {
-  while (1)
-  {
-  }
+  /* Reset instead of spinning. A fault handler runs at priority -1, so a
+   * `while (1)` here blocks every interrupt, including the K10 power knob's
+   * EXTI: the radio then still shows the last screen and keeps receiving (the
+   * BK4829 and the AF amp are hardware) but no key and no power-off works, and
+   * only a battery pull brings it back. Resetting puts the firmware, keys and
+   * knob back; the faulting app is not running, so the boot lands normally. */
+  NVIC_SystemReset();
 }
 
 /**

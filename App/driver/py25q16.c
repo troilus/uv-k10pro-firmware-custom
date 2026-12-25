@@ -43,6 +43,15 @@
 #define SECTOR_SIZE 0x1000
 #define PAGE_SIZE 0x100
 
+/* Every wait below is bounded. The radio has no watchdog and this driver is
+ * called from overlay apps, whose code cannot be preempted out of a stuck loop:
+ * an unbounded wait here used to freeze the whole radio (LCD, keys, power
+ * switch) until the battery was pulled - seen when the first RX report of an
+ * app read its glyph strips from the external flash. A timeout degrades to a
+ * wrong byte / dropped transfer instead. */
+#define SPI_POLL_LIMIT 20000u
+#define SPI_DMA_LIMIT  500000u
+
 static uint32_t SectorCacheAddr = 0x1000000;
 #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT_OVERLAY
 /* The restore-only RAM stub is copied over this cache immediately before it
@@ -153,6 +162,22 @@ static void SPI_Init()
     LL_SPI_Enable(SPIx);
 }
 
+/* Put SPI2 back into plain polled mode. The DMA paths (SPI_ReadBuf /
+ * SPI_WriteBuf) leave RXDMAEN/TXDMAEN set and both channels armed, and a
+ * polled byte then loses its received byte to the still-armed DMA: RXNE never
+ * sets and the read would hang forever. Idempotent - the DMA paths re-arm
+ * everything they need on their next call. */
+static void SPI_PolledMode(void)
+{
+    SPIx->CR2 &= ~(SPI_CR2_RXDMAEN | SPI_CR2_TXDMAEN);
+    LL_DMA_DisableChannel(DMA1, CHANNEL_RD);
+    LL_DMA_DisableChannel(DMA1, CHANNEL_WR);
+    /* Bounded drain: the RX FIFO is a few bytes deep, so a stuck RXNE cannot
+     * loop forever here. */
+    for (uint32_t guard = 64; LL_SPI_IsActiveFlag_RXNE(SPIx) && guard; guard--)
+        (void)LL_SPI_ReceiveData8(SPIx);
+}
+
 static void SPI_ReadBuf(uint8_t *Buf, uint32_t Size)
 {
     LL_SPI_Disable(SPIx);
@@ -199,8 +224,19 @@ static void SPI_ReadBuf(uint8_t *Buf, uint32_t Size)
     LL_SPI_Enable(SPIx);
     LL_SPI_EnableDMAReq_TX(SPIx);
 
-    while (!TC_Flag)
+    /* Bounded: a transfer whose completion interrupt never arrives must not
+     * spin the radio to a standstill. Drop the channels so the next operation
+     * starts from a clean polled state (SPI_PolledMode). */
+    uint32_t to = SPI_DMA_LIMIT;
+    while (!TC_Flag && --to)
         ;
+    if (!TC_Flag) {
+        LL_SPI_DisableDMAReq_RX(SPIx);
+        LL_SPI_DisableDMAReq_TX(SPIx);
+        LL_DMA_DisableChannel(DMA1, CHANNEL_RD);
+        LL_DMA_DisableChannel(DMA1, CHANNEL_WR);
+        return;
+    }
     DMA_BARRIER();      // Buf now holds the DMA data: read it from memory
 }
 
@@ -250,18 +286,32 @@ static void SPI_WriteBuf(const uint8_t *Buf, uint32_t Size)
     LL_SPI_Enable(SPIx);
     LL_SPI_EnableDMAReq_TX(SPIx);
 
-    while (!TC_Flag)
+    /* Bounded, like SPI_ReadBuf. On a timeout the caller's buffer is only
+     * partly sent, which the flash reports as a failed program. */
+    uint32_t to = SPI_DMA_LIMIT;
+    while (!TC_Flag && --to)
         ;
+    if (!TC_Flag) {
+        LL_SPI_DisableDMAReq_RX(SPIx);
+        LL_SPI_DisableDMAReq_TX(SPIx);
+        LL_DMA_DisableChannel(DMA1, CHANNEL_RD);
+        LL_DMA_DisableChannel(DMA1, CHANNEL_WR);
+        return;
+    }
     DMA_BARRIER();      // the caller may change Buf once the DMA has read it
 }
 
 static uint8_t SPI_WriteByte(uint8_t Value)
 {
+    uint32_t to = SPI_POLL_LIMIT;
     while (!LL_SPI_IsActiveFlag_TXE(SPIx))
-        ;
+        if (!--to)
+            return 0xFFu;
     LL_SPI_TransmitData8(SPIx, Value);
+    to = SPI_POLL_LIMIT;
     while (!LL_SPI_IsActiveFlag_RXNE(SPIx))
-        ;
+        if (!--to)
+            return 0xFFu;
     return LL_SPI_ReceiveData8(SPIx);
 }
 
@@ -326,6 +376,7 @@ void PY25Q16_Init()
 static void ReadBufferRaw(uint32_t Address, void *pBuffer, uint32_t Size, uint8_t Cmd)
 {
     MBMARK("RD cmd");          // about to assert CS + send read command
+    SPI_PolledMode();          // no armed DMA may steal the command/address bytes
     CS_Assert();
 
     SPI_WriteByte(Cmd);        // Send read command
@@ -566,6 +617,7 @@ static inline void WriteAddr(uint32_t Addr)
 
 static uint8_t ReadStatusReg(uint32_t Which)
 {
+    SPI_PolledMode();          // polled bytes: no armed DMA may steal them
     uint8_t Cmd;
     switch (Which)
     {
@@ -592,6 +644,7 @@ static uint8_t ReadStatusReg(uint32_t Which)
 
 static void WaitWIP()
 {
+    SPI_PolledMode();          // ReadStatusReg() below polls bytes
     for (int i = 0; i < 1000000; i++)
     {
         uint8_t Status = ReadStatusReg(0);
@@ -606,6 +659,7 @@ static void WaitWIP()
 
 static void WriteEnable()
 {
+    SPI_PolledMode();          // first byte of every program/erase sequence
     CS_Assert();
     SPI_WriteByte(0x6);
     CS_Release();

@@ -562,6 +562,23 @@ static void mb_ext_read(uint32_t addr, uint8_t *buf, uint32_t len)
     __set_PRIMASK(primask);
 }
 
+/* Public polled read: the same path, bounded per byte. Overlay apps use it
+ * instead of PY25Q16_ReadBuffer(): that one waits on the SPI2 DMA completion
+ * interrupt, and a completion that never arrives used to hang the radio for
+ * good (no watchdog; an app cannot be preempted out of the loop). */
+uint8_t MB_ExternalFlashRead(uint32_t address, uint8_t *buffer, uint32_t length)
+{
+    if (buffer == NULL || length == 0u ||
+        address > PY25Q16_TOTAL_SIZE || length > PY25Q16_TOTAL_SIZE - address)
+        return MB_ERR_SIZE;
+
+    mb_spi_err = 0;
+    mb_ext_read(address, buffer, length);
+    if (mb_spi_err)
+        return MB_ERR_SPI;
+    return MB_OK;
+}
+
 /* -------------------------------------------------------------------------- */
 /* External flash raw erase/program (polled, flash-resident).                 */
 /*                                                                            */

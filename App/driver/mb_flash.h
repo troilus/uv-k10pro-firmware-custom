@@ -126,6 +126,10 @@ uint8_t MB_ExternalFlashCrc32(uint32_t address, uint32_t length, uint32_t *out_c
  * none) on entry, that of the bytes up to its end on return, unchanged on an
  * error, like zlib.crc32(data, crc). */
 uint8_t MB_ExternalFlashCrc32Continue(uint32_t address, uint32_t length, uint32_t *crc);
+/* Polled raw read of a physical external-flash range (also backs the overlay
+ * apps' asset / leaf reads). Never spins unboundedly: returns MB_ERR_SPI on a
+ * stuck bus, where PY25Q16_ReadBuffer() would wait on its DMA interrupt. */
+uint8_t MB_ExternalFlashRead(uint32_t address, uint8_t *buffer, uint32_t length);
 #endif
 
 /* Multi-slot API used by the boot selector. Validation always covers the full
