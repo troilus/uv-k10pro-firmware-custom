@@ -204,23 +204,44 @@ static void row_put(uint8_t row, const char *label, const char *value)
 /* 18 fields: the two "extension" bytes (loco type extension, station
  * extension) are 0 on almost every report and the 4 KiB overlay has no room
  * for them. */
+/* TDCS_EN: the stock F4HWN 8.0.0 firmware has no GB2312 glyph path (the CN
+ * font is a fork feature), so a radio without it draws every label as garbage.
+ * The English build stores ASCII labels instead; the layout math in row_put()
+ * is the same (7 px per byte). */
+#ifdef TDCS_EN
+static const char LBL_BLOB[] =
+    "SIG\0SIGT\0CREW\0CLS\0TRN\0TYPE\0LOCO\0KM\0SPD\0WT\0LEN\0CARS\0STA\0SEC\0RT\0DRV\0ST\0";
+static const uint8_t LBL_OFF[17] =
+    { 0, 4, 9, 14, 18, 22, 27, 32, 35, 39, 42, 46, 51, 55, 59, 62, 66 };
+#define T_UNK "?"
+#else
 static const char LBL_BLOB[] =
     "信号机\0信号种类\0本补客货\0车次种类\0车次\0机车类型\0机车号\0公里标\0速度\0总重\0计长\0辆数\0车站号\0区段号\0实际交路\0司机号\0状态\0";
 static const uint8_t LBL_OFF[17] = { 0, 7, 16, 25, 34, 39, 48, 55, 62, 67, 72, 77, 82, 89, 96, 105, 112 };
+#define T_UNK "未知"
+#endif
 
 static const char *const SIG[7] = {
+#ifdef TDCS_EN
+    "START", "YARD", "DEP", "ARR", "PASS", "ADV", "PERM"
+#else
     "始发车", "编组站", "出站", "进站", "通过", "预告", "容许"
+#endif
 };
 static const char *sig_name(uint8_t v)
 {
-    return (v < 7u) ? SIG[v] : "未知";
+    return (v < 7u) ? SIG[v] : T_UNK;
 }
 static const char *sig_type_name(uint8_t v)
 {
-    return (v >= 2u && v < 7u) ? SIG[v] : "未知";
+    return (v >= 2u && v < 7u) ? SIG[v] : T_UNK;
 }
 static const char *const CREW[4] = {
+#ifdef TDCS_EN
+    "MAIN-F", "MAIN-P", "HELP-F", "HELP-P"
+#else
     "本务 货", "本务 客", "补机 货", "补机 客"
+#endif
 };
 
 static void draw_field(uint8_t row, const rec_t *r, uint8_t idx)
