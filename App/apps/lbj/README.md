@@ -1,5 +1,42 @@
 # LBJ RX: on-radio LBJ / POCSAG receiver (development build)
 
+> ## K10 / F4HWN 8.0.0 build (this tree)
+>
+> `build.sh` here builds **one** app for the UV-K10 Pro on the original F4HWN
+> 8.0.0 firmware: `LBJRX-for-f4hwn-8.0.0.app` (`LBJ RX 8.0.0`, v0.5.0). It is a
+> **paged** app (`APP_FLAG_PAGED`, api_min 5): the resident root holds the
+> receiver and the decoder, and two drawing leaves (rows 0-2 / rows 3-5 + the
+> status bar, 1024 B window) are swapped in only while the screen is drawn, so
+> root + leaf stay inside the 4 KiB overlay while the file itself is 4,580 B of
+> code over two pool pages.
+>
+> The row labels 车次 / 速度 / 公里标 / 车型 / 线路 and the report kind
+> 短报文 / 长报文 / 合并报文 are drawn from the app's own 8x8 glyph strips in
+> the assets (`../cn8_font.py`, `../cn8.bin`), so the screen looks the same on a
+> firmware whose small font has no GB2312 path. Values stay ASCII/English (no
+> Chinese/English toggle, the model row is the English abbreviation only, the
+> route row is `LINE` + the pinyin initials).
+>
+> ```text
+> 车次 K412 UP
+> 速度 87 km/h
+> 公里标 0344.7
+> 车型 HXD1C 23900050
+> 线路 JHX
+> 短报文 -87dB
+> 1SPK:ON 1/4
+> ```
+>
+> Keys: **UP/DOWN** newer/older record · **`1`** speaker · **EXIT** quit (there
+> is no key `5` and no key `4` backlight hold in this build). The receiver is
+> pinned to 821.2375 MHz on entry, the UHF LNA is forced on entry (the K10 band
+> table cannot reach 821 MHz), and the loader restores everything on exit.
+> Install with `tools/install_app.py` of the K1 tree or the K10 apps page - the
+> app takes two pool pages, and the K10 installer maps them.
+
+---
+
+
 Goal: an overlay app that receives the Chinese railway LBJ signal (POCSAG,
 1200 baud, **direct FSK**, around **821.24 MHz**) on the UV-K1 / UV-K5 v3 and
 shows the decoded LBJ messages plus the whole receive chain for debugging.

@@ -5,9 +5,9 @@
  * through the same demodulator the resident TDCS mode uses, and a decoded
  * frame opens a four-page window.
  *
- * The Chinese labels go through the resident small-font printer, so they come
- * from the radio's 8x8 font (the external flash one, or the built-in one of
- * the LBJRadio CN build).  A radio with no font at all draws blank cells.
+ * The Chinese labels and values are drawn from the app's own 8x8 glyph strips
+ * (assets, see gen_assets.py), so the window looks the same on a CN-font
+ * firmware and on the original F4HWN 8.0.0, whose UI has no GB2312 path.
  *
  * Keys: UP/DOWN older/newer report, 6/9 page, 1 speaker, 4 backlight always
  * on, EXIT quit.  The green LED double-blinks on every report that passes the
@@ -17,6 +17,7 @@
 #include <stddef.h>
 
 #include "app_api.h"
+#include "tdcsrx_assets.h"     /* CN8_DIR/CN8_DATA + the strip ids */
 #include "tdcs_dec.h"
 #include "tdcs_dec.c"          /* the FFSK/BCH/CRC core (same translation unit) */
 
@@ -187,74 +188,65 @@ static char *putlen(char *o, uint32_t l)
     *o++ = '.';
     return putu(o, l);
 }
-/* One row: the label (Chinese, from the radio font), ": ", then the value.
- * The stock printer advances a GB2312 character by two byte slots, so the
- * label ends at strlen * 7 px - that is where the value goes. */
-static void row_put(uint8_t row, const char *label, const char *value)
+/* ---- embedded label glyphs -------------------------------------------- *
+ * A strip is the 8x8 glyphs of one label or one Chinese value, taken from the
+ * app's own assets and blitted straight into the frame buffer. The app never
+ * asks the firmware to render Chinese: the original F4HWN 8.0.0 UI has no
+ * GB2312 path, so a label it drew would be blank there. 9 px per character
+ * (8 px glyph + 1 px gap); the ASCII value follows in the small font, 7 px
+ * per byte. */
+#define CN_MAX 6u
+static void cn_draw(uint8_t row, uint8_t x, uint8_t id)
 {
-    uint8_t w = 0;
-    while (label[w]) w++;
-    w = (uint8_t)(w * 7u);
-    g.A->print_normal(label, 0, 0, row);
+    uint8_t d[3], n, buf[CN_MAX * 8u];
+    g.A->asset_read((uint16_t)(CN8_DIR + (uint16_t)id * 3u), d, 3u);
+    n = d[2];
+    if (n > CN_MAX) n = CN_MAX;
+    g.A->asset_read((uint16_t)(CN8_DATA + (uint16_t)(d[0] | ((uint16_t)d[1] << 8))),
+                    buf, (uint16_t)(n * 8u));
+    uint8_t *fb = g.A->fb[row];
+    for (uint8_t i = 0; i < n; i++) {
+        const uint8_t *g = buf + i * 8u;
+        uint8_t *f = fb + (uint8_t)(x + 1u + i * 9u);
+        /* Two 32-bit copies; the overlay has no memcpy. Cortex-M0 LDR/STR
+         * take unaligned addresses, the frame buffer pitch is odd. */
+        *(uint32_t *)f = *(const uint32_t *)g;
+        *(uint32_t *)(f + 4) = *(const uint32_t *)(g + 4);
+    }
+}
+static uint8_t cn_width(uint8_t id)
+{
+    uint8_t d[3];
+    g.A->asset_read((uint16_t)(CN8_DIR + (uint16_t)id * 3u), d, 3u);
+    return (uint8_t)(d[2] * 9u);
+}
+static void row_put(uint8_t row, uint8_t label, const char *value)
+{
+    const uint8_t w = cn_width(label);
+    cn_draw(row, 0u, label);
     g.A->print_normal(": ", w, 0, row);
     g.A->print_normal(value, (uint8_t)(w + 14u), 0, row);
 }
-
-/* ---- fields ----------------------------------------------------------- */
-/* 18 fields: the two "extension" bytes (loco type extension, station
- * extension) are 0 on almost every report and the 4 KiB overlay has no room
- * for them. */
-/* TDCS_EN: the stock F4HWN 8.0.0 firmware has no GB2312 glyph path (the CN
- * font is a fork feature), so a radio without it draws every label as garbage.
- * The English build stores ASCII labels instead; the layout math in row_put()
- * is the same (7 px per byte). */
-#ifdef TDCS_EN
-static const char LBL_BLOB[] =
-    "SIG\0SIGT\0CREW\0CLS\0TRN\0TYPE\0LOCO\0KM\0SPD\0WT\0LEN\0CARS\0STA\0SEC\0RT\0DRV\0ST\0";
-static const uint8_t LBL_OFF[17] =
-    { 0, 4, 9, 14, 18, 22, 27, 32, 35, 39, 42, 46, 51, 55, 59, 62, 66 };
-#define T_UNK "?"
-#else
-static const char LBL_BLOB[] =
-    "信号机\0信号种类\0本补客货\0车次种类\0车次\0机车类型\0机车号\0公里标\0速度\0总重\0计长\0辆数\0车站号\0区段号\0实际交路\0司机号\0状态\0";
-static const uint8_t LBL_OFF[17] = { 0, 7, 16, 25, 34, 39, 48, 55, 62, 67, 72, 77, 82, 89, 96, 105, 112 };
-#define T_UNK "未知"
-#endif
-
-static const char *const SIG[7] = {
-#ifdef TDCS_EN
-    "START", "YARD", "DEP", "ARR", "PASS", "ADV", "PERM"
-#else
-    "始发车", "编组站", "出站", "进站", "通过", "预告", "容许"
-#endif
-};
-static const char *sig_name(uint8_t v)
+static void row_put_cn(uint8_t row, uint8_t label, uint8_t value)
 {
-    return (v < 7u) ? SIG[v] : T_UNK;
+    const uint8_t w = cn_width(label);
+    cn_draw(row, 0u, label);
+    g.A->print_normal(": ", w, 0, row);
+    cn_draw(row, (uint8_t)(w + 14u), value);
 }
-static const char *sig_type_name(uint8_t v)
-{
-    return (v >= 2u && v < 7u) ? SIG[v] : T_UNK;
-}
-static const char *const CREW[4] = {
-#ifdef TDCS_EN
-    "MAIN-F", "MAIN-P", "HELP-F", "HELP-P"
-#else
-    "本务 货", "本务 客", "补机 货", "补机 客"
-#endif
-};
 
 static void draw_field(uint8_t row, const rec_t *r, uint8_t idx)
 {
     const tdcs_msg_t *m = &r->m;
     char v[16];
     char *o = v;
-    const char *cn = 0;
+    uint8_t cn = 0xFFu;                    /* strip id of a Chinese value */
 
     switch (idx) {
-        case 0: cn = sig_name(m->sig); break;
-        case 1: cn = sig_type_name(m->sig_type); break;
-        case 2: cn = CREW[m->crew & 3u]; break;
+        case 0: cn = (m->sig < 7u) ? (uint8_t)(S_SIG + m->sig) : (uint8_t)S_UNK; break;
+        case 1: cn = (m->sig_type >= 2u && m->sig_type < 7u)
+                     ? (uint8_t)(S_SIG + m->sig_type) : (uint8_t)S_UNK; break;
+        case 2: cn = (uint8_t)(S_CREW + (m->crew & 3u)); break;
         case 3:
             for (uint8_t i = 0; i < 4u; i++) {
                 const uint8_t c = (uint8_t)m->cls[i];
@@ -306,7 +298,8 @@ static void draw_field(uint8_t row, const rec_t *r, uint8_t idx)
     }
     *o = 0;
 
-    row_put(row, LBL_BLOB + LBL_OFF[idx], cn ? cn : v);
+    if (cn != 0xFFu) row_put_cn(row, (uint8_t)(S_LABEL + idx), cn);
+    else             row_put(row, (uint8_t)(S_LABEL + idx), v);
 }
 
 static const uint8_t PAGE_MAP[PAGES][ROWS] = {

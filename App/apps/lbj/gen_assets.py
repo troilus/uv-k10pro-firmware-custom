@@ -7,6 +7,7 @@
 #
 #   ./gen_assets.py lbj_assets.bin lbj_assets.h
 import os
+import struct
 import sys
 
 sys.dont_write_bytecode = True
@@ -19,24 +20,18 @@ WAIT = "WAIT"
 
 # Only the labels the two pages actually read (SUM + PDU).
 UI = [
+    # The UI text block must stay first: draw() reads UI_SIZE bytes from 0.
     ("T_TITLE",  TITLE),
     ("T_WAIT",   WAIT),
     ("T_SUM",    "SUM"),
     ("T_PDU",    "PDU"),
-    ("T_SPD",    "SPD "),     # row1 prefix: "SPD 87 km/h", both layouts
-    ("T_KMH",    " km/h"),    # row1 suffix
-    ("T_KM",     "KM "),      # row2 prefix: "KM 0344.7"
+    ("T_KMH",    " km/h"),    # speed row suffix
     ("T_LBJ",    "LBJ"),
     ("T_NOLBJ",  "--"),
     ("T_DN",     "DN"),
     ("T_UP",     "UP"),
     ("T_UNK",    "??"),
-    ("T_ROUTE",  "线路 "),
-    ("T_LINE",   "LINE "),    # English route row: LINE + the pinyin initials
     # footer flags (bottom status bar): "5EN 4BL:ON 1SPK:ON x/y -rr"
-    ("T_L5",     "5"),
-    ("T_EN",     "EN"),
-    ("T_ZH",     "ZH"),
     ("T_BL",     "4BL:"),
     ("T_SPK",    "1SPK:"),
     ("T_ON",     "ON"),
@@ -140,6 +135,29 @@ a.const("TY_COUNT", len(TYPES))
 a.u16("INIT_BOUND", [0, 36, 220, 453, 637, 659, 784, 939, 1120, 1415, 1515,
                      1763, 1914, 1995, 2003, 2125, 2282, 2341, 2627, 2783,
                      2903, 3126, 3432])
+
+# The Chinese row labels. The app draws them from the shared 8x8 glyph subset
+# (../cn8_font.py) straight into the frame buffer, so the window looks the same
+# on a firmware without the CN font - the original F4HWN 8.0.0 has no GB2312
+# path in its small-font printer at all. Appended LAST: the UI text block must
+# stay at asset offset 0, which draw() reads in one asset_read.
+from cn8_font import strip
+
+LABELS = [
+    ("S_TRAIN", "车次"), ("S_SPD", "速度"), ("S_KM", "公里标"),
+    ("S_TYPE", "车型"), ("S_LINE", "线路"), ("S_SHORT", "短报文"),
+    ("S_LONG", "长报文"), ("S_MERGED", "合并报文"),
+]
+strips = b"".join(strip(text) for _, text in LABELS)
+directory = bytearray()
+off = 0
+for _, text in LABELS:
+    directory += struct.pack("<HB", off, len(text))
+    off += 8 * len(text)
+a.raw("CN8_DIR", bytes(directory))
+a.raw("CN8_DATA", strips)
+for i, (name, _) in enumerate(LABELS):
+    a.const(name, i)
 
 if __name__ == "__main__":
     a.main()
