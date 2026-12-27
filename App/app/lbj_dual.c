@@ -264,7 +264,6 @@ static struct {
     bool     sessValid;
     bool     popup;
     bool     dirty;
-    bool     dismissed;           /* popup dismissed until the carrier drops  */
     bool     pinned;              /* the LBJ menu item opened it: no timeout  */
     bool     qr;                  /* the map QR page is up                    */
     uint64_t qrM[LBJ_QR_N];       /* its module rows, encoded once            */
@@ -1657,7 +1656,7 @@ static void page_commit(void)
                 RX_Alert_Sound();
         }
     }
-    if (filed && !g.dismissed){
+    if (filed){
         if (!g.popup){
             g.pinned = false;            /* opened by a report: LBJPOP applies */
             g.view   = LBJ_VIEW_LIVE;    /* ... on the live page, not the list */
@@ -2118,7 +2117,6 @@ void LBJ_ClosePopup(void){
 #endif
     if (g.qr){ g.qr = false; BACKLIGHT_TurnOn(); gUpdateStatus = true; }
     if (g.popup){ g.popup = false; gUpdateDisplay = true; }
-    g.dismissed = true;              /* stay dismissed until the carrier drops */
 }
 
 /* Manually open the decode window (the LBJMSG menu item, and the side key or M
@@ -2147,7 +2145,6 @@ bool LBJ_OpenPopup(void){
     if (g.qr){ g.qr = false; BACKLIGHT_TurnOn(); gUpdateStatus = true; }
     g.popup     = true;
     g.pinned    = true;              /* opened by hand: it never times out */
-    g.dismissed = false;             /* an explicit open overrides an earlier EXIT */
 #ifdef ENABLE_FEAT_F4HWN_LBJ_RAWPAGE
     g.raw       = false;             /* start on the normal report page */
 #endif
@@ -2170,7 +2167,6 @@ bool LBJ_OpenList(void){
     if (g.qr){ g.qr = false; BACKLIGHT_TurnOn(); gUpdateStatus = true; }
     g.popup     = true;
     g.pinned    = true;
-    g.dismissed = false;
 #ifdef ENABLE_FEAT_F4HWN_LBJ_RAWPAGE
     g.raw       = false;
 #endif
@@ -3167,7 +3163,6 @@ void LBJ_Tick(void){
             return;
         }
         if (g.popup) LBJ_ClosePopup();
-        if (!g_SquelchLost) g.dismissed = false;
         return;
     }
     if (!LBJ_RxVfoIsLbj()){
@@ -3195,10 +3190,6 @@ void LBJ_Tick(void){
             samplerStart();
     }
 
-    /* Re-arm the popup once the LBJ carrier is gone. */
-    if (g.dismissed && !g_SquelchLost)
-        g.dismissed = false;
-
     if (g.dirty){                                 /* refresh the popup from the main loop */
         g.dirty = false;
         g.popSec = g.sec;                         /* activity: restart the LBJPOP count */
@@ -3209,10 +3200,9 @@ void LBJ_Tick(void){
 
     /* LBJPOP: the window a report opened closes itself once the chosen number of
      * seconds has gone by without a new report or a key. It is closed the way
-     * EXIT closes it, so the rest of that same carrier is not interrupted by it
-     * coming straight back (g.dismissed), and a later carrier opens a fresh
-     * window. The window the LBJ menu item opened is pinned (g.pinned) and stays
-     * up until EXIT or PTT, exactly as before. */
+     * EXIT closes it, and a later report opens a fresh window. The window the
+     * LBJ menu item opened is pinned (g.pinned) and stays up until EXIT or PTT,
+     * exactly as before. */
     if (g.popup && !g.pinned && !g.qr){
         const uint8_t t = gRalPopupTime;
         if (t < ARRAY_SIZE(LBJ_POPUP_SECS) && LBJ_POPUP_SECS[t] &&

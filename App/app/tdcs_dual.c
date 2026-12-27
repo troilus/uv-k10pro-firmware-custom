@@ -405,7 +405,7 @@ static struct {
 #endif
     uint8_t       kind;               /* window protocol: 0 TDCS, 1 KLW, 2 ACK, 3 TCC */
     uint8_t       cur, page;          /* index into that protocol's array */
-    bool          popup, dismissed, dirty, on;
+    bool          popup, dirty, on;
     bool          pinned;             /* opened by hand: TDCPOP does not apply */
     uint8_t       ledPhase, ledTick, ledVfo;
     uint16_t      ticks, lostTicks;
@@ -986,18 +986,16 @@ static void ack_store(const ack_rec_t *a)
     g.dirty = true;
     alert(gRalAlert);
 
-    if (!g.dismissed) {
 #ifdef ENABLE_FEAT_F4HWN_LBJ
-        if (LBJ_PopupActive())
-            return;
+    if (LBJ_PopupActive())
+        return;
 #endif
-        if (!hist_owns_window(2u))
-            return;
-        if (!g.popup)
-            g.pinned = false;
-        g.kind  = 0u;          /* the merged TDCS + receipt list */
-        g.popup = true;
-    }
+    if (!hist_owns_window(2u))
+        return;
+    if (!g.popup)
+        g.pinned = false;
+    g.kind  = 0u;          /* the merged TDCS + receipt list */
+    g.popup = true;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -1179,18 +1177,16 @@ static void tcc_cmd_store(const tcc_cmd_t *c)
     g.dirty = true;
     alert(gEeprom.TCC_ALERT);
 
-    if (!g.dismissed) {
 #ifdef ENABLE_FEAT_F4HWN_LBJ
-        if (LBJ_PopupActive())
-            return;
+    if (LBJ_PopupActive())
+        return;
 #endif
-        if (!hist_owns_window(2u))
-            return;
-        if (!g.popup)
-            g.pinned = false;
-        g.kind  = 2u;
-        g.popup = true;
-    }
+    if (!hist_owns_window(2u))
+        return;
+    if (!g.popup)
+        g.pinned = false;
+    g.kind  = 2u;
+    g.popup = true;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -1248,7 +1244,7 @@ static void tcc_sync_store(void)
     g.tccRawLen = 0;
     g.tccCwValid = false;
 
-    if (!g.popup && !g.dismissed) {
+    if (!g.popup) {
         g.kind   = 2u;
         g.page   = 2u;          /* the RAW page */
         g.popup  = true;
@@ -1270,19 +1266,17 @@ static void tcc_raw_store(void)
     g.tccValid = true;
     g.dirty = true;
 
-    if (!g.dismissed) {
 #ifdef ENABLE_FEAT_F4HWN_LBJ
-        if (LBJ_PopupActive())
-            return;
+    if (LBJ_PopupActive())
+        return;
 #endif
-        if (!hist_owns_window(2u))
-            return;
-        if (!g.popup)
-            g.pinned = false;
-        g.kind  = 2u;
-        g.popup = true;
-        g.page  = 0u;
-    }
+    if (!hist_owns_window(2u))
+        return;
+    if (!g.popup)
+        g.pinned = false;
+    g.kind  = 2u;
+    g.popup = true;
+    g.page  = 0u;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -1794,12 +1788,10 @@ static void aprs_accept(const aprs_sl_t *m)
 #endif
     if (g.popup && g.kind != 4u)
         return;
-    if (!g.dismissed) {
-        if (!g.popup)
-            g.pinned = false;   /* opened by a report: TDCPOP applies */
-        g.kind  = 4u;
-        g.popup = true;
-    }
+    if (!g.popup)
+        g.pinned = false;   /* opened by a report: TDCPOP applies */
+    g.kind  = 4u;
+    g.popup = true;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -1972,18 +1964,16 @@ static void tdcs_store(const tdcs_msg_t *m)
      * so the two cannot take turns covering each other.  The frame is still
      * stored, so it is there when the other window closes.  The same holds
      * between TDCS and KLW: a KLW window stays on the KLW report. */
-    if (!g.dismissed) {
 #ifdef ENABLE_FEAT_F4HWN_LBJ
-        if (LBJ_PopupActive())
-            return;
+    if (LBJ_PopupActive())
+        return;
 #endif
-        if (!hist_owns_window(0u))
-            return;
-        if (!g.popup)
-            g.pinned = false;      /* opened by a report: TDCPOP applies */
-        g.kind  = 0u;
-        g.popup = true;
-    }
+    if (!hist_owns_window(0u))
+        return;
+    if (!g.popup)
+        g.pinned = false;      /* opened by a report: TDCPOP applies */
+    g.kind  = 0u;
+    g.popup = true;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -2028,18 +2018,16 @@ static void klw_store(const klw_msg_t *k)
     g.dirty = true;
     alert(gEeprom.KLW_ALERT);
 
-    if (!g.dismissed) {
 #ifdef ENABLE_FEAT_F4HWN_LBJ
-        if (LBJ_PopupActive())
-            return;
+    if (LBJ_PopupActive())
+        return;
 #endif
-        if (!hist_owns_window(1u))
-            return;
-        if (!g.popup)
-            g.pinned = false;
-        g.kind  = 1u;
-        g.popup = true;
-    }
+    if (!hist_owns_window(1u))
+        return;
+    if (!g.popup)
+        g.pinned = false;
+    g.kind  = 1u;
+    g.popup = true;
     g.popSec = g.sec;
     BACKLIGHT_TurnOn();
 }
@@ -2202,7 +2190,6 @@ void TDCS_ClosePopup(void)
 {
     if (g.popup) {
         g.popup = false;
-        g.dismissed = true;
 #ifdef ENABLE_FEAT_F4HWN_TCC
         g.tccQr = false;
 #endif
@@ -2289,7 +2276,6 @@ static bool open_at_kind(uint8_t kind)
         g.page      = 0u;
         g.popup     = true;
         g.pinned    = true;   /* opened by hand: it never times out */
-        g.dismissed = false;
         g.dirty     = true;
         return true;
     }
@@ -2328,7 +2314,6 @@ static bool open_at_kind(uint8_t kind)
     g.page      = 0u;
     g.popup     = true;
     g.pinned    = true;       /* opened by hand: it never times out */
-    g.dismissed = false;      /* an explicit open overrides an earlier EXIT */
 #ifdef ENABLE_FEAT_F4HWN_TCC
     g.tccQr     = false;
 #endif
@@ -3557,9 +3542,6 @@ void TDCS_Tick(void)
         gBacklightCountdown_500ms = 0;
 #endif
 
-    if (g.dismissed && !g_SquelchLost)
-        g.dismissed = false;
-
     if (gCurrentFunction == FUNCTION_TRANSMIT || gPttIsPressed) {
         TDCS_ClosePopup();
         TDCS_StopSampler();
@@ -3597,7 +3579,7 @@ void TDCS_Tick(void)
 
         /* The same TDCPOP timeout as a TDCS report-opened window.  A window
          * opened by MSGBOX is pinned and never times out. */
-        if (g.popup && !g.dismissed && !g.pinned) {
+        if (g.popup && !g.pinned) {
             static const uint8_t secs[] = { 0u, 3u, 5u, 10u, 60u };
             const uint8_t t = gRalPopupTime;
             if (t < 5u && secs[t] && (uint16_t)(g.sec - g.popSec) >= secs[t])
@@ -3622,7 +3604,6 @@ void TDCS_Tick(void)
          * the receiver leaves TDCS. */
         if (!g.popup || !g.pinned) {
             TDCS_ClosePopup();
-            if (!g_SquelchLost) g.dismissed = false;
             return;
         }
         if (g.dirty) {
@@ -3668,7 +3649,7 @@ void TDCS_Tick(void)
         }
     }
 
-    if (g.popup && !g.dismissed && !g.pinned) {
+    if (g.popup && !g.pinned) {
         static const uint8_t secs[] = { 0u, 3u, 5u, 10u, 60u };
         uint8_t t = gRalPopupTime;
 #ifdef ENABLE_FEAT_F4HWN_KLW
